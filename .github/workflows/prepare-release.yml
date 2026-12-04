@@ -1,5 +1,5 @@
 # Step 1 of 2. Opens a "Version Bump" pull request (version bump + regenerated docs).
-# Merging that PR triggers release-publish.yml, which tags and releases.
+# Merging that PR triggers deploy-release.yml, which tags and releases.
 # CI never pushes to master: the bump goes through a normal reviewed PR.
 name: Release - Prepare
 
@@ -82,5 +82,5 @@ jobs:
           gh pr create --base master --head "$BRANCH" --title "$MESSAGE" \
             --body "Version bump to \`$VERSION\` plus regenerated docs.
 
-          Merging this pull request triggers **Release - Publish**, which tags \`v$VERSION\` and creates the GitHub Release (after environment approval).
+          Merging this pull request triggers **Release - Deploy**, which tags \`v$VERSION\` and creates the GitHub Release (after environment approval).
           The branch name \`$BRANCH\` is what drives the release: don't rename it."

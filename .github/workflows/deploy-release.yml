@@ -1,7 +1,7 @@
-# Step 2 of 2. Runs when a release/vX.Y.Z pull request (from release-prepare.yml) is merged.
+# Step 2 of 2. Runs when a release/vX.Y.Z pull request (from prepare-release.yml) is merged.
 # Tags the merge commit and creates the GitHub Release. For SwiftPM the tag is the release.
-# Can also be run by hand to retry a release whose merge succeeded but whose publish failed.
-name: Release - Publish
+# Can also be run by hand to retry a release whose merge succeeded but whose deploy failed.
+name: Release - Deploy
 
 on:
   pull_request:
@@ -18,7 +18,7 @@ permissions:
   contents: write
 
 jobs:
-  publish:
+  deploy:
     runs-on: macos-15
     # Only merged release PRs from this repo (never forks), or a manual retry from master
     if: >-
