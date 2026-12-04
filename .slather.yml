@@ -1,5 +1,4 @@
 # .slather.yml
 
 scheme: ConstructorAutocomplete
-workspace: AutocompleteClient.xcworkspace
 xcodeproj:  AutocompleteClient.xcodeproj

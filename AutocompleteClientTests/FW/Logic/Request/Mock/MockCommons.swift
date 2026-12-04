@@ -7,25 +7,26 @@
 //
 
 import OHHTTPStubs
+import OHHTTPStubsSwift
 import XCTest
 
-public typealias Matcher = OHHTTPStubsTestBlock
-public typealias Builder = OHHTTPStubsResponseBlock
+public typealias Matcher = HTTPStubsTestBlock
+public typealias Builder = HTTPStubsResponseBlock
 
-public func http(_ statusCode: Int32, data: Data = "".data(using: String.Encoding.utf8)!) -> OHHTTPStubsResponseBlock {
+public func http(_ statusCode: Int32, data: Data = "".data(using: String.Encoding.utf8)!) -> HTTPStubsResponseBlock {
     return { _ in
-        return OHHTTPStubsResponse(data: data, statusCode: statusCode, headers: nil)
+        return HTTPStubsResponse(data: data, statusCode: statusCode, headers: nil)
     }
 }
 
-public func noConnectivity() -> OHHTTPStubsResponseBlock {
+public func noConnectivity() -> HTTPStubsResponseBlock {
     return { _ in
         let error = NSError(domain: NSURLErrorDomain, code: URLError.notConnectedToInternet.rawValue, userInfo: nil)
-        return OHHTTPStubsResponse(error: error)
+        return HTTPStubsResponse(error: error)
     }
 }
 
 @discardableResult
-public func stub(_ matcher: @escaping Matcher, _ builder: @escaping Builder) -> OHHTTPStubsDescriptor {
+public func stub(_ matcher: @escaping Matcher, _ builder: @escaping Builder) -> HTTPStubsDescriptor {
     return stub(condition: matcher, response: builder)
 }

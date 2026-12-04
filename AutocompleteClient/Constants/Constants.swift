@@ -10,12 +10,12 @@ import UIKit
 
 struct Constants {
 
-    static var getConstructorSDKVersion: () -> String = {
-        let SDKBundle = Bundle(for: RequestBuilder.self)
-        let sdkVersion = (SDKBundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? ""
-        
-        return sdkVersion
-    }
+    // The SDK's own version, sent in the `c` request parameter as `cioios-<sdkVersion>::<appVersion>`.
+    //
+    // Bump it in every release together with `AutocompleteClient/Info.plist` (`CFBundleShortVersionString`).
+    static let sdkVersion = "4.10.0"
+
+    static var getConstructorSDKVersion: () -> String = { Constants.sdkVersion }
     
     static var getCustomerAppVersion: () -> String = {
         let customerAppVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""

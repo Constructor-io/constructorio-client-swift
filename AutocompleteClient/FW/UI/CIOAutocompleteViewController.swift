@@ -16,12 +16,16 @@ public class CIOAutocompleteViewController: UIViewController {
     private static let bundlePvt = Bundle(for: CIOAutocompleteViewController.self)
     private static var bundle: Bundle {
         get {
+            #if SWIFT_PACKAGE
+            return Bundle.module
+            #else
             if let bundleURL = bundlePvt.url(forResource: "ConstructorAutocomplete", withExtension: "bundle"),
                let bundle = Bundle(url: bundleURL) {
                 return bundle
             } else {
                 return bundlePvt
             }
+            #endif
         }
     }
 
