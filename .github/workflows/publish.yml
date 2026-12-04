@@ -1,0 +1,157 @@
+# Releases the SDK by pushing a vX.Y.Z tag. Nothing is ever pushed to master.
+#
+# master keeps a 0.0.0 placeholder version. SwiftPM builds customers' apps from the tagged
+# source, so this workflow makes a release commit off master with the real version stamped
+# in (scripts/set-version.sh) and tags that commit. The commit isn't on any branch; the tag
+# is the only thing that points at it. The next version is worked out from the highest tag.
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      version-strategy:
+        type: choice
+        description: 'Version strategy'
+        required: true
+        options:
+          - patch
+          - minor
+          - major
+      exact_version:
+        type: string
+        description: 'Optional exact X.Y.Z version. Overrides the version strategy above when set.'
+        required: false
+      title:
+        type: string
+        description: 'Release title'
+        required: true
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build release commit
+    runs-on: macos-15
+    if: github.ref == 'refs/heads/master'
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+
+      - name: Work out the version
+        id: version
+        env:
+          BUMP: ${{ inputs.exact_version || inputs.version-strategy }}
+        run: echo "version=$(scripts/next-version.sh "$BUMP")" >> "$GITHUB_OUTPUT"
+
+      - name: Stamp the version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: scripts/set-version.sh "$VERSION"
+
+      - name: Run unit tests
+        run: scripts/run-unit-tests.sh
+
+      - name: Warn about public types missing from .jazzy.yaml
+        run: |
+          PREV="$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1)"
+          types() { git grep -hE '^(@objc(\([A-Za-z]+\))? )?(public|open) (final )?(class|struct|enum|protocol) [A-Za-z_][A-Za-z0-9_]*' "$1" -- AutocompleteClient \
+            | sed -E 's/^(@objc(\([A-Za-z]+\))? )?(public|open) (final )?(class|struct|enum|protocol) ([A-Za-z0-9_]+).*/\6/' | LC_ALL=C sort -u; }
+          LC_ALL=C comm -13 <(types "$PREV") <(types HEAD) | while read -r t; do
+            grep -qE "^ *- $t\$" .jazzy.yaml || echo "::warning::New public type $t is not in .jazzy.yaml, so it will be missing from the docs"
+          done
+
+      - name: Generate docs
+        run: |
+          rm -rf docs
+          bundle exec jazzy -b CODE_SIGN_IDENTITY=,CODE_SIGNING_REQUIRED=NO
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+
+      - name: Make the release commit and tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BASE="$(git rev-parse HEAD)"
+          git add AutocompleteClient/Info.plist AutocompleteClient/Constants/Constants.swift
+          git commit -m "Release v$VERSION"
+          git tag -a "v$VERSION" -m "$TITLE"
+          # Only the release commit and tag, on top of the master commit it was built from
+          git bundle create "$RUNNER_TEMP/release.bundle" "^$BASE" "refs/tags/v$VERSION"
+          git show --stat HEAD
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: release-bundle
+          path: ${{ runner.temp }}/release.bundle
+          if-no-files-found: error
+
+  publish:
+    name: Push tag and create release
+    needs: build
+    runs-on: macos-15
+    # Configure required reviewers on this Environment so a person approves each release
+    environment: release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: release-bundle
+          path: ${{ runner.temp }}
+
+      - name: Push the tag
+        run: |
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "Tag v$VERSION already exists"; exit 1
+          fi
+          git bundle verify "$RUNNER_TEMP/release.bundle"
+          git fetch "$RUNNER_TEMP/release.bundle" "refs/tags/v$VERSION:refs/tags/v$VERSION"
+          git checkout -q "v$VERSION"
+          scripts/check-version.sh "$VERSION"
+          git push origin "refs/tags/v$VERSION"
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ inputs.title }}
+        run: gh release create "v$VERSION" --title "$TITLE" --generate-notes --verify-tag --latest
+
+  docs:
+    name: Deploy docs
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

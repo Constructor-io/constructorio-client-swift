@@ -41,7 +41,7 @@ class ConstantsTests: XCTestCase {
         XCTAssertEqual(
             Constants.sdkVersion,
             infoPlistVersion,
-            "Constants.sdkVersion and AutocompleteClient/Info.plist CFBundleShortVersionString must be bumped together in every release"
+            "Constants.sdkVersion and AutocompleteClient/Info.plist CFBundleShortVersionString must match. Use scripts/set-version.sh to change them."
         )
     }
 
