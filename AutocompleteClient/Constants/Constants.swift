@@ -12,8 +12,9 @@ struct Constants {
 
     // The SDK's own version, sent in the `c` request parameter as `cioios-<sdkVersion>::<appVersion>`.
     //
-    // Bump it in every release together with `AutocompleteClient/Info.plist` (`CFBundleShortVersionString`).
-    static let sdkVersion = "4.10.0"
+    // `0.0.0` is a placeholder. The Release workflow runs `scripts/set-version.sh` on the release commit,
+    // so the tagged source that SwiftPM resolves carries the real version. Local builds report 0.0.0.
+    static let sdkVersion = "0.0.0"
 
     static var getConstructorSDKVersion: () -> String = { Constants.sdkVersion }
     
