@@ -455,7 +455,9 @@ constructorIO.trackItemDetailLoad(customerID: "10001", itemName: "item1", variat
 constructorIO.trackGenericResultClick(itemID: "product123", itemName: "Product Name", variationID: "var456", sectionName: "Products")
 ```
 
-## 13. Debug Mode
+## 13. Debug Mode (In Development)
+
+> Debug mode is in development and not ready for use in your app yet. Its API can change until this note is removed.
 
 Debug mode helps you check that your tracking is wired up correctly, without a network proxy. While it is enabled, the client logs every tracking event it sends, together with its request and the outcome of that request. It is meant for development and QA builds, do not enable it in production.
 
