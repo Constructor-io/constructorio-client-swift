@@ -37,7 +37,7 @@ class ConstantsTests: XCTestCase {
     }
 
     func testSDKVersionMatchesInfoPlistVersion() throws {
-        // Fail (not skip) when the plist is missing, so the version-drift check can never silently stop running.
+        // Fail when the plist is missing, so the version-drift check can never silently stop running.
         let infoPlistVersion = try XCTUnwrap(
             try sdkInfoPlistVersion(),
             "AutocompleteClient/Info.plist not found relative to \(#filePath)"
