@@ -13,7 +13,7 @@ Full API documentation is available on [Github Pages](https://constructor-io.git
 
 ## 1. Import
 
-The SDK requires iOS 15.0 or later.
+The SDK requires iOS 11.0 or later.
 
 ### 1.a Import using Swift Package Manager (recommended)
 
@@ -27,7 +27,7 @@ If you develop frameworks and would like to utilize the Swift API Client as a de
 ```swift
 let package = Package(
     dependencies: [
-        .package(url: "https://github.com/Constructor-io/constructorio-client-swift", from: "5.0.0")
+        .package(url: "https://github.com/Constructor-io/constructorio-client-swift", from: "4.11.0")
     ],
 )
 ```
@@ -37,7 +37,7 @@ let package = Package(
 If your app can't use Swift Package Manager, build the SDK as an XCFramework from a release tag and add it to your project:
 
 ```bash
-git clone --branch v5.0.0 https://github.com/Constructor-io/constructorio-client-swift.git
+git clone --branch v4.11.0 https://github.com/Constructor-io/constructorio-client-swift.git
 cd constructorio-client-swift
 scripts/build-xcframework.sh
 ```

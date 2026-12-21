@@ -13,7 +13,7 @@ struct Constants {
     // The SDK's own version, sent in the `c` request parameter as `cioios-<sdkVersion>::<appVersion>`.
     //
     // Bump it in every release together with `AutocompleteClient/Info.plist` (`CFBundleShortVersionString`).
-    static let sdkVersion = "5.0.0"
+    static let sdkVersion = "4.11.0"
 
     static var getConstructorSDKVersion: () -> String = { Constants.sdkVersion }
     

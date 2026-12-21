@@ -5,7 +5,7 @@ let package = Package(
     name: "ConstructorIO",
 
     platforms: [
-        .iOS(.v15)
+        .iOS(.v11)
     ],
     products: [
         .library(name: "ConstructorAutocomplete", targets: ["ConstructorAutocomplete"])
