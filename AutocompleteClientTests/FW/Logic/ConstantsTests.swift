@@ -12,7 +12,8 @@ import XCTest
 class ConstantsTests: XCTestCase {
 
     /// Walks up from this file until it finds the SDK's Info.plist in the checkout.
-    private func sdkInfoPlistVersion() throws -> String {
+    /// Returns nil if the plist cannot be found.
+    private func sdkInfoPlistVersion() throws -> String? {
         var directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         for _ in 0..<10 {
             let candidate = directory.appendingPathComponent("AutocompleteClient/Info.plist")
@@ -25,7 +26,7 @@ class ConstantsTests: XCTestCase {
             }
             directory = directory.deletingLastPathComponent()
         }
-        throw XCTSkip("AutocompleteClient/Info.plist not found relative to \(#filePath)")
+        return nil
     }
 
     func testSDKVersionIsASemanticVersion() {
@@ -36,7 +37,11 @@ class ConstantsTests: XCTestCase {
     }
 
     func testSDKVersionMatchesInfoPlistVersion() throws {
-        let infoPlistVersion = try sdkInfoPlistVersion()
+        // Fail (not skip) when the plist is missing, so the version-drift check can never silently stop running.
+        let infoPlistVersion = try XCTUnwrap(
+            try sdkInfoPlistVersion(),
+            "AutocompleteClient/Info.plist not found relative to \(#filePath)"
+        )
 
         XCTAssertEqual(
             Constants.sdkVersion,
