@@ -27,7 +27,7 @@ class URLSessionNetworkClient: NetworkClient {
                 return
             }
 
-            ConstructorIO.logger.log(Constants.Logging.recieveURLResponse(httpResponse))
+            ConstructorIO.logger.log(Constants.Logging.receiveURLResponse(httpResponse))
 
             // Check the response for an error message
             let jsonObj = try? JSONSerialization.jsonObject(with: data!, options: []) as? [String: Any]
