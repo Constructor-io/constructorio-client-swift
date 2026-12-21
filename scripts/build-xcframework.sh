@@ -40,4 +40,3 @@ echo
 echo "Built $NAME $VERSION"
 echo "  $XCFRAMEWORK"
 echo "  $ZIP"
-echo "  SHA-256: $(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
