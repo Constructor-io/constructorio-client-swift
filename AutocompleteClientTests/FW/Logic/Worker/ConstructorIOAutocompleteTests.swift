@@ -100,6 +100,35 @@ class ConstructorIOAutocompleteTests: XCTestCase {
         self.wait(for: expectation)
     }
 
+    func testAutocomplete_WithUnlistedStatusCodes_ReturnsUnknownError() {
+        let query = CIOAutocompleteQuery(query: "a term")
+
+        for statusCode: Int32 in [422, 502, 504] {
+            let expectation = self.expectation(description: "Calling autocomplete with \(statusCode) should return unknownError CIOError.")
+            stub(regex("https://ac.cnstrc.com/autocomplete/a%20term?_dt=\(kRegexTimestamp)&c=\(kRegexVersion)&i=\(kRegexClientID)&key=\(kRegexAutocompleteKey)&s=\(kRegexSession)&\(TestConstants.defaultSegments)"), http(statusCode))
+
+            self.constructor.autocomplete(forQuery: query) { response in
+                XCTAssertEqual(response.error as? CIOError, CIOError(errorType: .unknownError), "Status code \(statusCode) has no error type of its own, so it should reach the completion handler as an unknownError.")
+                expectation.fulfill()
+            }
+            self.wait(for: expectation)
+        }
+    }
+
+    func testAutocomplete_With422AndErrorMessage() {
+        let expectation = self.expectation(description: "Calling autocomplete with 422 should return unknownError CIOError with the message of the server.")
+        let query = CIOAutocompleteQuery(query: "a term")
+        let errorData = Data("{\"message\":\"Unknown parameter has been supplied in the request\"}".utf8)
+
+        stub(regex("https://ac.cnstrc.com/autocomplete/a%20term?_dt=\(kRegexTimestamp)&c=\(kRegexVersion)&i=\(kRegexClientID)&key=\(kRegexAutocompleteKey)&s=\(kRegexSession)&\(TestConstants.defaultSegments)"), http(422, data: errorData))
+
+        self.constructor.autocomplete(forQuery: query) { response in
+            XCTAssertEqual(response.error as? CIOError, CIOError(errorType: .unknownError, errorMessage: "Unknown parameter has been supplied in the request"), "An unknownError should contain the message of the server.")
+            expectation.fulfill()
+        }
+        self.wait(for: expectation)
+    }
+
     func testAutocomplete_AttachesVariationsMap() {
         let groupByOptions = [GroupByOption(name: "Country", field: "data.facets.Country")]
         let valueOption = ValueOption(aggregation: "min", field: "data.facets.price")
