@@ -28,7 +28,8 @@ class RecommendationsResponseParser: AbstractRecommendationsResponseParser {
                 throw CIOError(errorType: .invalidResponse)
             }
 
-            guard let pod = CIORecommendationsPod(json: response["pod"] as? JSONObject ?? [:]) else {
+            guard let podObj = response["pod"] as? JSONObject,
+                  let pod = CIORecommendationsPod(json: podObj) else {
                 throw CIOError(errorType: .invalidResponse)
             }
 

@@ -20,10 +20,11 @@ class QuizQuestionResponseParser: AbstractQuizQuestionResponseParser {
             let quizID = json["quiz_id"] as? String ?? ""
             let quizSessionID = json["quiz_session_id"] as? String ?? ""
 
-            // The API sends null when the quiz has no more questions
+            // The API sends null when the quiz has no more questions. A missing key is treated the same way.
             var nextQuestion: CIOQuizQuestion?
             if let nextQuestionObj = json["next_question"], !(nextQuestionObj is NSNull) {
-                guard let question = CIOQuizQuestion(json: nextQuestionObj as? JSONObject ?? [:]) else {
+                guard let nextQuestionJson = nextQuestionObj as? JSONObject,
+                      let question = CIOQuizQuestion(json: nextQuestionJson) else {
                     throw CIOError(errorType: .invalidResponse)
                 }
                 nextQuestion = question
