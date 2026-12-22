@@ -33,6 +33,8 @@ struct CIOTrackAgentButtonClickData: CIORequestData {
         self.sectionName = sectionName
     }
 
+    // The API declares `section` as a query parameter, so it is set here.
+    // The older `trackAgent*` events send it in the body, which the API accepts too.
     func decorateRequest(requestBuilder: RequestBuilder) {
         requestBuilder.set(autocompleteSection: self.sectionName)
     }
