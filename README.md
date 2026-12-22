@@ -223,6 +223,8 @@ constructorIO.getQuizNextQuestion(forQuery: query) { (response) in
 }
 ```
 
+`data.nextQuestion` is `nil` when the quiz has no more questions. In that case, request the quiz results.
+
 ## 11. Request Quiz Results
 
 ```swift

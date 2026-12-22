@@ -49,6 +49,21 @@ class ConstructorIORecommendationsTests: XCTestCase {
         self.wait(for: expectation)
     }
 
+    func testRecommendations_WithoutPod_ReturnsInvalidResponseError() {
+        let expectation = self.expectation(description: "Calling Recommendations should return an error if the response has no pod.")
+
+        let query = CIORecommendationsQuery(podID: "item_page_1")
+
+        let dataToReturn = Data("{ \"response\": { \"results\": [] }, \"request\": {} }".utf8)
+        stub(regex("https://ac.cnstrc.com/recommendations/v1/pods/item_page_1?_dt=\(kRegexTimestamp)&c=\(kRegexVersion)&i=\(kRegexClientID)&key=\(kRegexAutocompleteKey)&num_results=5&s=\(kRegexSession)&section=Products&\(TestConstants.defaultSegments)"), http(200, data: dataToReturn))
+
+        self.constructor.recommendations(forQuery: query, completionHandler: { response in
+            XCTAssertEqual((response.error as? CIOError)?.errorType, .invalidResponse, "A response without a pod should return an invalid response error.")
+            expectation.fulfill()
+        })
+        self.wait(for: expectation)
+    }
+
     func testRecommendations_ReturnsErrorObject_IfAPIReturnsInvalidResponse() {
         let expectation = self.expectation(description: "Calling Recommendations returns non-nil error if API errors out.")
 
