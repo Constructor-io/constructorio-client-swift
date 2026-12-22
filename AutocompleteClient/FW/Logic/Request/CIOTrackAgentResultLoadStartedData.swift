@@ -16,15 +16,17 @@ struct CIOTrackAgentResultLoadStartedData: CIORequestData {
     let intent: String
     let sectionName: String?
     let intentResultID: String?
+    let threadID: String?
 
     func url(with baseURL: String) -> String {
         return String(format: Constants.TrackAgentResultLoadStarted.format, baseURL)
     }
 
-    init(intent: String, sectionName: String? = nil, intentResultID: String? = nil) {
+    init(intent: String, sectionName: String? = nil, intentResultID: String? = nil, threadID: String? = nil) {
         self.intent = intent
         self.sectionName = sectionName
         self.intentResultID = intentResultID
+        self.threadID = threadID
     }
 
     func decorateRequest(requestBuilder: RequestBuilder) {}
@@ -43,6 +45,9 @@ struct CIOTrackAgentResultLoadStartedData: CIORequestData {
         }
         if self.intentResultID != nil {
             dict["intent_result_id"] = self.intentResultID
+        }
+        if let threadID = self.threadID, !threadID.isEmpty {
+            dict["thread_id"] = threadID
         }
 
         dict["beacon"] = true

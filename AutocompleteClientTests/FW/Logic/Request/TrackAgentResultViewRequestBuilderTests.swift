@@ -17,6 +17,7 @@ class TrackAgentResultViewRequestBuilderTests: XCTestCase {
     fileprivate let numResultsViewed = 5
     fileprivate let sectionName = "Products"
     fileprivate let intentResultID = "intent-result-123"
+    fileprivate let threadID = "a7c1e2d4-5b6f-4a80-9c3d-2e1f0a9b8c7d"
 
     fileprivate var builder: RequestBuilder!
 
@@ -39,6 +40,7 @@ class TrackAgentResultViewRequestBuilderTests: XCTestCase {
         XCTAssertNil(payload?["items"])
         XCTAssertNil(payload?["section"])
         XCTAssertNil(payload?["intent_result_id"])
+        XCTAssertNil(payload?["thread_id"])
         XCTAssertEqual(payload?["beacon"] as? Bool, true)
     }
 
@@ -47,7 +49,7 @@ class TrackAgentResultViewRequestBuilderTests: XCTestCase {
             CIOItem(customerID: "item1", variationID: "var1", slCampaignID: "camp1", slCampaignOwner: "owner1"),
             CIOItem(customerID: "item2")
         ]
-        let tracker = CIOTrackAgentResultViewData(intent: intent, searchResultID: searchResultID, numResultsViewed: numResultsViewed, items: items, sectionName: sectionName, intentResultID: intentResultID)
+        let tracker = CIOTrackAgentResultViewData(intent: intent, searchResultID: searchResultID, numResultsViewed: numResultsViewed, items: items, sectionName: sectionName, intentResultID: intentResultID, threadID: threadID)
         builder.build(trackData: tracker)
         let request = builder.getRequest()
         let payload = try? JSONSerialization.jsonObject(with: request.httpBody!, options: []) as? [String: Any]
@@ -55,6 +57,7 @@ class TrackAgentResultViewRequestBuilderTests: XCTestCase {
         XCTAssertEqual(request.httpMethod, "POST")
         XCTAssertEqual(payload?["section"] as? String, sectionName)
         XCTAssertEqual(payload?["intent_result_id"] as? String, intentResultID)
+        XCTAssertEqual(payload?["thread_id"] as? String, threadID)
 
         let payloadItems = payload?["items"] as? [[String: String]] ?? []
         XCTAssertEqual(payloadItems.count, 2)
@@ -92,5 +95,15 @@ class TrackAgentResultViewRequestBuilderTests: XCTestCase {
         XCTAssertEqual(payloadItems.count, 100, "exactly 100 items should pass through unchanged")
         XCTAssertEqual(payloadItems[0]["item_id"], "item1")
         XCTAssertEqual(payloadItems[99]["item_id"], "item100")
+    }
+
+    func testTrackAgentResultViewBuilder_WithEmptyThreadID() {
+        let tracker = CIOTrackAgentResultViewData(intent: intent, searchResultID: searchResultID, numResultsViewed: numResultsViewed, threadID: "")
+        builder.build(trackData: tracker)
+        let request = builder.getRequest()
+        let payload = try? JSONSerialization.jsonObject(with: request.httpBody!, options: []) as? [String: Any]
+
+        XCTAssertEqual(payload?["intent"] as? String, intent)
+        XCTAssertNil(payload?["thread_id"], "an empty thread_id should be left out, because the API rejects it")
     }
 }

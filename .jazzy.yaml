@@ -5,6 +5,7 @@ include:
   - "/**/Request/*Query.swift"
   - "/**/Request/CIOTrackProductInsightsAgent*Request.swift"
   - "/**/Request/CIOProductInsightsAgent*.swift"
+  - "/**/Request/CIOAgent*.swift"
   - "/**/Request/Builder/*QueryBuilder.swift"
   - "/**/Result/Responses/*.swift"
   - "/**/Result/*.swift"
@@ -28,6 +29,8 @@ custom_categories:
       - CIOQuizQuery
   - name: Tracking Request Structures
     children:
+      - CIOAgentMode
+      - CIOAgentPageType
       - CIOTrackProductInsightsAgentFocusRequest
       - CIOTrackProductInsightsAgentOutOfViewRequest
       - CIOTrackProductInsightsAgentViewRequest

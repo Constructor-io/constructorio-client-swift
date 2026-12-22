@@ -292,6 +292,10 @@ struct Constants {
         static let format = "%@/v2/behavioral_action/assistant_search_submit"
     }
 
+    struct TrackAgentButtonClick {
+        static let format = "%@/v2/behavioral_action/ai_agent_button_click"
+    }
+
     struct TrackProductInsightsAgentFocus {
         static let format = "%@/v2/behavioral_action/product_insights_agent_focus"
     }

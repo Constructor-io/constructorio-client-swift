@@ -63,6 +63,37 @@ class ConstructorIOIntegrationTests: XCTestCase {
         self.wait(for: expectation)
     }
 
+    func testTrackAgentSubmit_WithSourceAndThreadID() {
+        let expectation = XCTestExpectation(description: "Tracking 204")
+        self.constructor.trackAgentSubmit(intent: "show me waterproof ones", sectionName: sectionName, source: "follow_up", threadID: "thread-123", completionHandler: { response in
+            let cioError = response.error as? CIOError
+            XCTAssertNil(cioError)
+            expectation.fulfill()
+        })
+        self.wait(for: expectation)
+    }
+
+    func testTrackAgentButtonClick() {
+        // Uses the two enum cases whose API names differ from their Swift names
+        let expectation = XCTestExpectation(description: "Tracking 204")
+        self.constructor.trackAgentButtonClick(mode: .queryRefinement, agentDomain: "explorer", positionOnPage: "search_bar", pageType: .emailCampaign, instanceID: 1, sectionName: sectionName, completionHandler: { response in
+            let cioError = response.error as? CIOError
+            XCTAssertNil(cioError)
+            expectation.fulfill()
+        })
+        self.wait(for: expectation)
+    }
+
+    func testTrackAgentButtonClick_WithRequiredFieldsOnly() {
+        let expectation = XCTestExpectation(description: "Tracking 204")
+        self.constructor.trackAgentButtonClick(mode: .chat, completionHandler: { response in
+            let cioError = response.error as? CIOError
+            XCTAssertNil(cioError)
+            expectation.fulfill()
+        })
+        self.wait(for: expectation)
+    }
+
     func testTrackProductInsightsAgentFocus() {
         let expectation = XCTestExpectation(description: "Tracking 204")
         let request = CIOTrackProductInsightsAgentFocusRequest(itemID: "10001", itemName: "Item1", variationID: "10001-A", threadID: "thread-123", sectionName: sectionName, analyticsTags: ["tag1": "value1"])

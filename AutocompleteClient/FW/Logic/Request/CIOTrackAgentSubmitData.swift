@@ -15,14 +15,18 @@ struct CIOTrackAgentSubmitData: CIORequestData {
 
     let intent: String
     let sectionName: String?
+    let source: String?
+    let threadID: String?
 
     func url(with baseURL: String) -> String {
         return String(format: Constants.TrackAgentSubmit.format, baseURL)
     }
 
-    init(intent: String, sectionName: String? = nil) {
+    init(intent: String, sectionName: String? = nil, source: String? = nil, threadID: String? = nil) {
         self.intent = intent
         self.sectionName = sectionName
+        self.source = source
+        self.threadID = threadID
     }
 
     func decorateRequest(requestBuilder: RequestBuilder) {}
@@ -38,6 +42,12 @@ struct CIOTrackAgentSubmitData: CIORequestData {
 
         if self.sectionName != nil {
             dict["section"] = self.sectionName
+        }
+        if let source = self.source, !source.isEmpty {
+            dict["source"] = source
+        }
+        if let threadID = self.threadID, !threadID.isEmpty {
+            dict["thread_id"] = threadID
         }
 
         dict["beacon"] = true
