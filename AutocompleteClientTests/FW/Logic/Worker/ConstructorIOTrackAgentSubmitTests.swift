@@ -14,6 +14,7 @@ class ConstructorIOTrackAgentSubmitTests: XCTestCase {
 
     var constructor: ConstructorIO!
     let intent = "show me healthy snacks"
+    let threadID = "a7c1e2d4-5b6f-4a80-9c3d-2e1f0a9b8c7d"
 
     override func setUp() {
         super.setUp()
@@ -78,5 +79,21 @@ class ConstructorIOTrackAgentSubmitTests: XCTestCase {
             }
         })
         self.wait(for: expectation)
+    }
+
+    func testTrackAgentSubmit_WithSourceAndThreadID() {
+        let builder = CIOBuilder(expectation: "Calling trackAgentSubmit with a source and a thread ID should send both in the body.", builder: http(200))
+        var capturedRequest: URLRequest?
+        stub(regex("https://ac.cnstrc.com/v2/behavioral_action/assistant_submit?_dt=\(kRegexTimestamp)&c=\(kRegexVersion)&i=\(kRegexClientID)&key=\(kRegexAutocompleteKey)&s=\(kRegexSession)&\(TestConstants.defaultSegments)")) { request in
+            capturedRequest = request
+            return builder.create()(request)
+        }
+        self.constructor.trackAgentSubmit(intent: intent, source: "suggestion", threadID: threadID)
+        self.wait(for: builder.expectation)
+
+        let payload = capturedRequest?.ohhttpStubs_httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0, options: []) as? [String: Any] }
+        XCTAssertNotNil(payload, "Request body should contain valid JSON")
+        XCTAssertEqual(payload?["source"] as? String, "suggestion")
+        XCTAssertEqual(payload?["thread_id"] as? String, threadID)
     }
 }

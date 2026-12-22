@@ -15,6 +15,7 @@ class ConstructorIOTrackAgentResultLoadStartedTests: XCTestCase {
     var constructor: ConstructorIO!
     let intent = "show me healthy snacks"
     let intentResultID = "179b8a0e-3799-4a31-be87-127b06871de2"
+    let threadID = "a7c1e2d4-5b6f-4a80-9c3d-2e1f0a9b8c7d"
 
     override func setUp() {
         super.setUp()
@@ -79,5 +80,20 @@ class ConstructorIOTrackAgentResultLoadStartedTests: XCTestCase {
             }
         })
         self.wait(for: expectation)
+    }
+
+    func testTrackAgentResultLoadStarted_WithThreadID() {
+        let builder = CIOBuilder(expectation: "Calling trackAgentResultLoadStarted with a thread ID should send it in the body.", builder: http(200))
+        var capturedRequest: URLRequest?
+        stub(regex("https://ac.cnstrc.com/v2/behavioral_action/assistant_result_load_start?_dt=\(kRegexTimestamp)&c=\(kRegexVersion)&i=\(kRegexClientID)&key=\(kRegexAutocompleteKey)&s=\(kRegexSession)&\(TestConstants.defaultSegments)")) { request in
+            capturedRequest = request
+            return builder.create()(request)
+        }
+        self.constructor.trackAgentResultLoadStarted(intent: intent, threadID: threadID)
+        self.wait(for: builder.expectation)
+
+        let payload = capturedRequest?.ohhttpStubs_httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0, options: []) as? [String: Any] }
+        XCTAssertNotNil(payload, "Request body should contain valid JSON")
+        XCTAssertEqual(payload?["thread_id"] as? String, threadID)
     }
 }

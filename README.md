@@ -340,30 +340,35 @@ ConstructorIo.trackQuizConversion(quizID: "coffee-quiz", quizVersionID: "1231244
 
 ### AI Shopping Agent Events
 
-Supported in v4.7.0 and above. `intentResultID` is the intent result ID from the AI Shopping Agent response. `searchResultID` is the result ID of the search result that the item belongs to.
+Supported in v4.7.0 and above. `trackAgentButtonClick`, `threadID` and `source` are supported in v4.11.0 and above. `intentResultID` is the intent result ID from the AI Shopping Agent response. `searchResultID` is the result ID of the search result that the item belongs to. `threadID` is the ID of the conversation thread from the AI Shopping Agent response. Send it on every event of the conversation; the first submit of a new conversation may not have one yet. `agentDomain` is the `domain` that you use in your requests to the agent.
 
 ```swift
-// Track when the user submits a question to the agent
-constructorIO.trackAgentSubmit(intent: "show me running shoes")
+// Track when the user clicks a button that opens the agent
+constructorIO.trackAgentButtonClick(mode: .chat, agentDomain: "explorer", positionOnPage: "search_bar", pageType: .home, instanceID: 1)
+
+// Track when the user submits a question to the agent: typed, or by tapping a suggestion chip or a follow-up chip
+constructorIO.trackAgentSubmit(intent: "show me running shoes", source: "input")
+constructorIO.trackAgentSubmit(intent: "show me running shoes", source: "suggestion")
+constructorIO.trackAgentSubmit(intent: "show me waterproof ones", source: "follow_up", threadID: "a7c1e2d4-5b6f-4a80-9c3d-2e1f0a9b8c7d")
 
 // Track when agent results start loading
-constructorIO.trackAgentResultLoadStarted(intent: "show me running shoes", intentResultID: "2b5f8c1e-6a0b-4c2d-9f3e-1a2b3c4d5e6f")
+constructorIO.trackAgentResultLoadStarted(intent: "show me running shoes", intentResultID: "2b5f8c1e-6a0b-4c2d-9f3e-1a2b3c4d5e6f", threadID: "a7c1e2d4-5b6f-4a80-9c3d-2e1f0a9b8c7d")
 
 // Track when agent results finish loading
-constructorIO.trackAgentResultLoadFinished(intent: "show me running shoes", searchResultCount: 3, intentResultID: "2b5f8c1e-6a0b-4c2d-9f3e-1a2b3c4d5e6f")
+constructorIO.trackAgentResultLoadFinished(intent: "show me running shoes", searchResultCount: 3, intentResultID: "2b5f8c1e-6a0b-4c2d-9f3e-1a2b3c4d5e6f", threadID: "a7c1e2d4-5b6f-4a80-9c3d-2e1f0a9b8c7d")
 
 // Track when the user views the products in an agent result
 let agentItems = [
   CIOItem(customerID: "1234567-AB", itemName: "Trail Runner"),
   CIOItem(customerID: "1234765-CD", itemName: "Road Runner")
 ]
-constructorIO.trackAgentResultView(intent: "show me running shoes", searchResultID: "179b8a0e-3799-4a31-be87-127b06871de2", numResultsViewed: 2, items: agentItems, intentResultID: "2b5f8c1e-6a0b-4c2d-9f3e-1a2b3c4d5e6f")
+constructorIO.trackAgentResultView(intent: "show me running shoes", searchResultID: "179b8a0e-3799-4a31-be87-127b06871de2", numResultsViewed: 2, items: agentItems, intentResultID: "2b5f8c1e-6a0b-4c2d-9f3e-1a2b3c4d5e6f", threadID: "a7c1e2d4-5b6f-4a80-9c3d-2e1f0a9b8c7d")
 
 // Track when the user clicks a product in an agent result
-constructorIO.trackAgentResultClick(intent: "show me running shoes", searchResultID: "179b8a0e-3799-4a31-be87-127b06871de2", itemID: "1234567-AB", itemName: "Trail Runner", intentResultID: "2b5f8c1e-6a0b-4c2d-9f3e-1a2b3c4d5e6f")
+constructorIO.trackAgentResultClick(intent: "show me running shoes", searchResultID: "179b8a0e-3799-4a31-be87-127b06871de2", itemID: "1234567-AB", itemName: "Trail Runner", intentResultID: "2b5f8c1e-6a0b-4c2d-9f3e-1a2b3c4d5e6f", threadID: "a7c1e2d4-5b6f-4a80-9c3d-2e1f0a9b8c7d")
 
 // Track when the user selects a search term that the agent suggested
-constructorIO.trackAgentSearchSubmit(intent: "show me running shoes", searchTerm: "trail running shoes", searchResultID: "179b8a0e-3799-4a31-be87-127b06871de2", intentResultID: "2b5f8c1e-6a0b-4c2d-9f3e-1a2b3c4d5e6f")
+constructorIO.trackAgentSearchSubmit(intent: "show me running shoes", searchTerm: "trail running shoes", searchResultID: "179b8a0e-3799-4a31-be87-127b06871de2", intentResultID: "2b5f8c1e-6a0b-4c2d-9f3e-1a2b3c4d5e6f", threadID: "a7c1e2d4-5b6f-4a80-9c3d-2e1f0a9b8c7d")
 ```
 
 ### Product Insights Agent Events
