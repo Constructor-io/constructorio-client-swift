@@ -93,4 +93,10 @@ class TrackAgentButtonClickRequestBuilderTests: XCTestCase {
         XCTAssertNil(payload?["agent_domain"], "an empty agent_domain should be left out, because the API rejects it")
         XCTAssertNil(payload?["position_on_page"], "an empty position_on_page should be left out, because the API rejects it")
     }
+
+    func testTrackAgentButtonClickBuilder_WithInstanceIDBelowOne() {
+        let payload = self.payload(of: self.request(for: CIOTrackAgentButtonClickData(mode: .chat, instanceID: 0)))
+
+        XCTAssertEqual(payload?["instance_id"] as? Int, 0, "an instance_id below 1 should be sent as it is, so that the caller gets the API's error")
+    }
 }
