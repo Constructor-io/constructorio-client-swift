@@ -110,6 +110,20 @@ class ConstructorIOQuizTests: XCTestCase {
         self.wait(for: expectation)
     }
 
+    func testQuizNextQuestion_With422AndErrorMessage() {
+        let expectation = self.expectation(description: "Calling Quiz Question with 422 should return an error instead of parsing the body as a question.")
+
+        let query = CIOQuizQuery(quizID: "test-quiz", answers: [["1"]])
+        let errorData = Data("{\"message\":\"Please provide a valid answer.\"}".utf8)
+        stub(regex("https://quizzes.cnstrc.com/v1/quizzes/test-quiz/next?_dt=\(kRegexTimestamp)&a=1&c=\(kRegexVersion)&i=\(kRegexClientID)&key=ZqXaOfXuBWD4s3XzCI1q&s=\(kRegexSession)&\(TestConstants.defaultSegments)"), http(422, data: errorData))
+
+        self.constructor.getQuizNextQuestion(forQuery: query, completionHandler: { response in
+            XCTAssertEqual(response.error as? CIOError, CIOError(errorType: .unknownError, errorMessage: "Please provide a valid answer."), "Quiz Question should return an unknownError with the message of the server.")
+            expectation.fulfill()
+        })
+        self.wait(for: expectation)
+    }
+
     func testQuizResults_ReturnsErrorObject_IfAPIReturnsInvalidResponse() {
         let expectation = self.expectation(description: "Calling Quiz Results returns non-nil error if API errors out.")
 
