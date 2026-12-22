@@ -71,6 +71,8 @@ struct CIOTrackAgentResultViewData: CIORequestData {
         if self.intentResultID != nil {
             dict["intent_result_id"] = self.intentResultID
         }
+        // Left out when empty, because the API would reject the whole event.
+        // The fields above keep their plain nil check for compatibility.
         if let threadID = self.threadID, !threadID.isEmpty {
             dict["thread_id"] = threadID
         }

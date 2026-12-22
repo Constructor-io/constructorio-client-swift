@@ -43,6 +43,8 @@ struct CIOTrackAgentSubmitData: CIORequestData {
         if self.sectionName != nil {
             dict["section"] = self.sectionName
         }
+        // `source` and `thread_id` are left out when empty, because the API would reject the whole event.
+        // The field above keeps its plain nil check for compatibility.
         if let source = self.source, !source.isEmpty {
             dict["source"] = source
         }
