@@ -13,9 +13,9 @@ import Foundation
  */
 public struct CIOQuizQuestionResponse {
     /**
-     Next question in the quiz
+     Next question in the quiz, or nil when the quiz has no more questions. In that case, request the quiz results.
      */
-    public let nextQuestion: CIOQuizQuestion
+    public let nextQuestion: CIOQuizQuestion?
 
     /**
      Unique quiz_version_id for the quiz. 
