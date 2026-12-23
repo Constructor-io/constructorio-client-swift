@@ -50,7 +50,16 @@ Do not run in the working tree:
 | `recommendations` | `read` | No. This endpoint accepts unknown parameters |
 | `getQuiz*` | `read` | Not established |
 
-All tests except the live ones and `AutocompleteViewControllerTests` are stubbed and prove only what the SDK sends. That class has no stub: it sends real events with the test key on every run, also with the command above. Take a field's wire name, its limits and whether it goes in the query or the body from the API's own document. For read methods that is the [public reference](https://docs.constructor.com/reference). It does not cover the `v2/behavioral_action` endpoints, so if neither the task nor a source you can read gives these facts, ask.
+All tests except the live ones and `AutocompleteViewControllerTests` are stubbed and prove only what the SDK sends. That class has no stub: it sends real events with the test key on every run, also with the command above.
+
+Take a field's wire name, its limits and whether it goes in the query or the body from the API's own document. For read methods that is the [public reference](https://docs.constructor.com/reference). For tracking methods it is a file in a private repository:
+
+```bash
+gh api repos/Constructor-io/autocomplete/contents/behavioral_action_service/openapi_specs/behavioral-actions.json \
+  -H 'Accept: application/vnd.github.raw' > <out>/behavioral-actions.json
+```
+
+Before you write code for a tracking method, find its endpoint in that file and, on that endpoint, every field you are going to add, also when the task gives the names and the values. The four `GET` events are under `/v1/` there: do not check them against the `v2` events with similar names. If the endpoint or a field is not there, or you cannot read the file, stop and ask. The stubbed tests would pass all the same, and a live test is no substitute: it proves only the name.
 
 One undeclared field or bad value makes a `v2/behavioral_action` endpoint reject the whole event. The fields that every event shares are accepted: `beacon`, and the query parameters, which the SDK repeats in the body.
 
