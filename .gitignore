@@ -76,5 +76,9 @@ coverage-reports
 # jazzy coverage report. It records absolute paths from whoever generated the docs.
 docs/**/undocumented.json
 .crit
-.claude
+# Personal agent files stay out of git, the shared skill does not.
+**/.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/sdk-add-feature/
 .DS_Store
