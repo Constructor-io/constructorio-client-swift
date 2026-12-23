@@ -50,7 +50,7 @@ Do not run in the working tree:
 | `recommendations` | `read` | No. This endpoint accepts unknown parameters |
 | `getQuiz*` | `read` | Not established |
 
-All tests except the live ones are stubbed and prove only what the SDK sends. One class has no stub: `AutocompleteViewControllerTests` sends real events with the test key on every run. Take a field's wire name, its limits and whether it goes in the query or the body from the API's own document. For read methods that is the [public reference](https://docs.constructor.com/reference). It does not cover the `v2/behavioral_action` endpoints, so if neither the task nor a source you can read gives these facts, ask.
+All tests except the live ones and `AutocompleteViewControllerTests` are stubbed and prove only what the SDK sends. That class has no stub: it sends real events with the test key on every run, also with the command above. Take a field's wire name, its limits and whether it goes in the query or the body from the API's own document. For read methods that is the [public reference](https://docs.constructor.com/reference). It does not cover the `v2/behavioral_action` endpoints, so if neither the task nor a source you can read gives these facts, ask.
 
 One undeclared field or bad value makes a `v2/behavioral_action` endpoint reject the whole event. The fields that every event shares are accepted: `beacon`, and the query parameters, which the SDK repeats in the body.
 
@@ -86,7 +86,7 @@ One undeclared field or bad value makes a `v2/behavioral_action` endpoint reject
    - End with `dict["beacon"] = true` and the merge of `baseParams`. Nothing else adds them.
 4. The public method, after its siblings, with the section fallback from Conventions.
 5. Register every new file, the test files too.
-6. Tests as for a parameter, plus: only the required arguments, section from the config, 400, 500, no connectivity, and one live test in `ConstructorIOIntegrationTests`.
+6. Tests as for a parameter; only optional arguments are absent when empty. Also test: only the required arguments, section from the config, 400, 500, no connectivity, and one live test in `ConstructorIOIntegrationTests`.
 7. `README.md`, section 12: an example call with a one-line comment, beside its siblings.
 
 ### Register a new Swift file
@@ -115,10 +115,10 @@ One undeclared field or bad value makes a `v2/behavioral_action` endpoint reject
 
 - **Names.** `ID` in capitals: `itemID` is sent as `item_id`. The section argument is `sectionName`.
 - **Fixed lists of values.** When the API accepts only certain values, the parameter is a public `String` enum, like `CIOProductInsightsAgentFeedbackLabel`, sent as its `rawValue`. A new enum gets its own file, registered as described above, `.jazzy.yaml` included. An enum itself in the body crashes the app, and `try?` does not catch it. Free text stays a `String` with the usual values in the doc comment, like `source` on `trackAgentSubmit`.
-- **Missing values.** A new optional field is absent from the request when its value is `nil` or empty: a string, a list or a dictionary. Many older fields check only for `nil`. Leave them, since a change would alter what existing callers send.
+- **Missing values.** A new optional field is absent from the request when its value is `nil` or empty: a string, a list or a dictionary. Many older fields and the shared setters of `RequestBuilder` check only for `nil`. Leave them, since a change would alter what existing callers send, and check for an empty value in the event's own struct.
 - **Bad values.** The SDK passes them on, an empty required string too. Say in the doc comment what the API accepts. One exception: a list longer than the API allows is cut to the limit, as in `CIOTrackProductInsightsAgentAnswerViewData`, and the doc comment says so. A tracking call never stops the customer's app: no `assert`, `precondition` or `throw`.
 - **Compatibility.** Existing calls keep compiling and keep sending the same request. A new parameter goes on the existing method, defaults to `nil` and sits right before `completionHandler`, or last in the `init` of a request struct. One exception is intended and already decided, so it is no reason to stop: a method that gains `sectionName` or `analyticsTags` starts to send the default section or the config's tags on existing calls. Say so in the pull request.
-- **Section.** A tracking method resolves `sectionName ?? self.config.defaultItemSectionName ?? Constants.Track.defaultItemSectionName`.
+- **Section.** A tracking method resolves `sectionName ?? self.config.defaultItemSectionName ?? Constants.Track.defaultItemSectionName`. Two methods must not get a section while they send a `GET`: the API rejects every `trackSearchSubmit` event that has a `section`, even a valid one, and ignores it on `trackInputFocus`. #291 moves `trackSearchSubmit` to an endpoint that takes it.
 - **Analytics tags.** `mergeAnalyticsTags` in `ConstructorIO.swift` merges the call's tags over the config's, as the `trackProductInsightsAgent*` methods show. #285 adds tags to existing methods.
 - **Versions in the README.** Where a subsection names the version that supports a method or a parameter, write the next minor version for yours, and say in the pull request that a maintainer should confirm it.
 - **Docs.** Every public symbol has a doc comment. The published docs leave out the ones without.
