@@ -5,7 +5,7 @@ CocoaPods has announced that [its Trunk registry became read-only in December 20
 ## Overview
 - **What's changing?** Version 4.10.0 is the final version of the SDK published to CocoaPods. Version 4.11.0 and later are distributed through Swift Package Manager (SPM). If your app can't use SPM, you can build the SDK as an XCFramework and add it manually.
 - **Will my app break?** No. Existing versions remain available on CocoaPods, and existing installations keep working. You just won't get new versions through CocoaPods. See the [FAQ](#faq).
-- **Why migrate?** To continue receiving new features and updates in v4.11.0 and later, we highly encourage you to use the SDK via [Swift Package Manager](#swift-package-manager-spm) (recommended) or [Manual installation](#manual-installation).
+- **Why migrate?** To continue receiving new features and updates in v4.11.0 and later, we highly encourage you to use the SDK via [Swift Package Manager](#1-swift-package-manager-spm) (recommended) or [Manual installation](#2-manual-installation).
 
 **The public API has not changed**: your code keeps using `import ConstructorAutocomplete` and the same classes and methods.
 
@@ -18,12 +18,12 @@ Affected pod:
 ## Migrate your app
 If you're migrating other dependencies away from CocoaPods, note that it's industry best practice to use a single installation method for your entire project. Mixing CocoaPods and Swift Package Manager (SPM) within the same target can lead to complex dependency cycles and build errors. 
 
-* If your other dependencies all support SPM, use [Swift Package Manager](#swift-package-manager-spm).
-* If some of them only support CocoaPods, you can keep CocoaPods for those and add the SDK with [manual installation](#manual-installation).
+* If your other dependencies all support SPM, use [Swift Package Manager](#1-swift-package-manager-spm).
+* If some of them only support CocoaPods, you can keep CocoaPods for those and add the SDK with [manual installation](#2-manual-installation).
 
 ## 1. Swift Package Manager (SPM)
 
-1. **Check your other dependencies.** Verify that each of your app's dependencies support Swift Package Manager in their GitHub repositories or product pages. If some of your dependencies don't support SPM, then using [manual installation](#manual-installation) instead of SPM is the most stable migration path away from CocoaPods.
+1. **Check your other dependencies.** Verify that each of your app's dependencies support Swift Package Manager in their GitHub repositories or product pages. If some of your dependencies don't support SPM, then using [manual installation](#2-manual-installation) instead of SPM is the most stable migration path away from CocoaPods.
 2. **Remove the SDK's pod.** Close Xcode first.
 - In your project directory, run
 ```bash
@@ -38,7 +38,7 @@ https://github.com/Constructor-io/constructorio-client-swift
 ```
 4. **Add the library to your target.** When Xcode asks, add the **ConstructorAutocomplete** library to your app target. Check that it's listed under your target's **General → Frameworks, Libraries, and Embedded Content**.
 5. **Verify.** You should see `ConstructorIO` listed as one of the **Package Dependencies**
-5. **Build and run.** Your code doesn't need to change.
+6. **Build and run.** Your code doesn't need to change.
 
 For more about using packages in Xcode, see Apple's guide [Adding package dependencies to your app](https://developer.apple.com/documentation/xcode/adding-package-dependencies-to-your-app).
 
@@ -62,12 +62,12 @@ scripts/build-xcframework.sh
    - `build/ConstructorAutocomplete.xcframework`, the framework to add to your app;
    - `build/ConstructorAutocomplete.xcframework.zip`, the same framework zipped, if you want to store it somewhere.
 
-3. **Remove the SDK's pod.** Close Xcode, delete `pod 'ConstructorAutocomplete'` from your `Podfile`, and run `pod install`. If it was your only pod, you can remove CocoaPods completely instead, as described in [step 2 of the SPM migration](#migrate-to-swift-package-manager).
-3. **Add the framework.** Drag `ConstructorAutocomplete.xcframework` into your Xcode project. Keep it somewhere stable in your repository (for example a `Frameworks/` folder).
-4. **Embed it.** Select your app target, go to **General → Frameworks, Libraries, and Embedded Content**, and set `ConstructorAutocomplete.xcframework` to **Embed & Sign**. It's a dynamic framework, so if it isn't embedded, the app crashes at launch.
-5. **Build and run.** Your code doesn't need to change.
+3. **Remove the SDK's pod.** Close Xcode, delete `pod 'ConstructorAutocomplete'` from your `Podfile`, and run `pod install`. If it was your only pod, you can remove CocoaPods completely instead, as described in [step 2 of the SPM migration](#1-swift-package-manager-spm).
+4. **Add the framework.** Drag `ConstructorAutocomplete.xcframework` into your Xcode project. Keep it somewhere stable in your repository (for example a `Frameworks/` folder).
+5. **Embed it.** Select your app target, go to **General → Frameworks, Libraries, and Embedded Content**, and set `ConstructorAutocomplete.xcframework` to **Embed & Sign**. It's a dynamic framework, so if it isn't embedded, the app crashes at launch.
+6. **Build and run.** Your code doesn't need to change.
 
-To update the XCFramework later, repeat step 1 with the new version's tag and replace the framework in your project.
+To update the XCFramework later, repeat the above process with the new version.
 
 ## FAQ
 
@@ -84,4 +84,4 @@ Yes, but only with version 4.10.0 or earlier. Version 4.11.0 and later aren't pu
 The library isn't linked to the target that imports it. Check that the **ConstructorAutocomplete** library (or the XCFramework) is listed under that target's **General → Frameworks, Libraries, and Embedded Content**.
 
 #### 5. The app crashes at launch with "Library not loaded: …ConstructorAutocomplete".
-The XCFramework isn't embedded. Set it to **Embed & Sign** ([manual installation, step 4](#migrate-to-manual-installation)).
+The XCFramework isn't embedded. Set it to **Embed & Sign** ([manual installation, step 5](#2-manual-installation)).

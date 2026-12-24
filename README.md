@@ -4,8 +4,9 @@
 
 An iOS Client for [Constructor.io](http://constructor.io/). [Constructor.io](http://constructor.io/) provides search as a service that optimizes results using artificial intelligence (including natural language processing, re-ranking to optimize for conversions, and user personalization).
 
+<!-- TODO: link "migration guide" to the CocoaPods migration wiki page -->
 > [!IMPORTANT]
-> **CocoaPods:** CocoaPods is now read-only, and v4.10.0 is the final version of the SDK published to the CocoaPods registry. Existing versions remain available and installations remain functional. See the [migration guide](https://github.com/Constructor-io/constructorio-client-swift/wiki/Migrate-from-CocoaPods) for more information.
+> **CocoaPods:** CocoaPods is now read-only, and v4.10.0 is the final version of the SDK published to the CocoaPods registry. Existing versions remain available and installations remain functional. See the migration guide for more information.
 
 ## Documentation
 
@@ -42,7 +43,8 @@ cd constructorio-client-swift
 scripts/build-xcframework.sh
 ```
 
-Drag `build/ConstructorAutocomplete.xcframework` into your Xcode project, and set it to **Embed & Sign** under your target's **General > Frameworks, Libraries, and Embedded Content**. See the [migration guide](https://github.com/Constructor-io/constructorio-client-swift/wiki/Migrate-from-CocoaPods#2-manual-installation) for the full steps.
+<!-- TODO: link "migration guide" to the CocoaPods migration wiki page -->
+Drag `build/ConstructorAutocomplete.xcframework` into your Xcode project, and set it to **Embed & Sign** under your target's **General > Frameworks, Libraries, and Embedded Content**. See the migration guide for the full steps.
 
 ### 1.c Import using Carthage
 
@@ -62,8 +64,9 @@ Drag the `ConstructorIO.framework` from Carthage/Build/iOS into your project and
 
 ### 1.d Import using CocoaPods
 
+<!-- TODO: link "migration guide" to the CocoaPods migration wiki page -->
 > [!IMPORTANT]
-> **CocoaPods:** CocoaPods is now read-only, and v4.10.0 is the final version of the SDK published to the CocoaPods registry. Existing versions remain available and installations remain functional. See the [migration guide](https://github.com/Constructor-io/constructorio-client-swift/wiki/Migrate-from-CocoaPods) for more information.
+> **CocoaPods:** CocoaPods is now read-only, and v4.10.0 is the final version of the SDK published to the CocoaPods registry. Existing versions remain available and installations remain functional. See the migration guide for more information.
 
 ## 2. Retrieve an API key
 
