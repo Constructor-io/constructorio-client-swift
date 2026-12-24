@@ -62,6 +62,12 @@ scripts/build-xcframework.sh
    - `build/ConstructorAutocomplete.xcframework`, the framework to add to your app;
    - `build/ConstructorAutocomplete.xcframework.zip`, the same framework zipped, if you want to store it somewhere.
 
+   **Minimum iOS version.** Xcode 27 and later reject deployment targets below iOS 15.0 (Xcode 26 and earlier only warn), so on Xcode 27+ the script builds for **iOS 15.0** by default. To build for a different minimum, set `IPHONEOS_DEPLOYMENT_TARGET` when you run the script:
+   ```
+   IPHONEOS_DEPLOYMENT_TARGET=16.0 scripts/build-xcframework.sh
+   ```
+   The script prints the minimum iOS version it built for when it finishes.
+
 3. **Remove the SDK's pod.** Close Xcode, delete `pod 'ConstructorAutocomplete'` from your `Podfile`, and run `pod install`. If it was your only pod, you can remove CocoaPods completely instead, as described in [step 2 of the SPM migration](#1-swift-package-manager-spm).
 4. **Add the framework.** Drag `ConstructorAutocomplete.xcframework` into your Xcode project. Keep it somewhere stable in your repository (for example a `Frameworks/` folder).
 5. **Embed it.** Select your app target, go to **General → Frameworks, Libraries, and Embedded Content**, and set `ConstructorAutocomplete.xcframework` to **Embed & Sign**. It's a dynamic framework, so if it isn't embedded, the app crashes at launch.

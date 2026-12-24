@@ -43,6 +43,9 @@ cd constructorio-client-swift
 scripts/build-xcframework.sh
 ```
 
+> [!NOTE]
+> Xcode 27 and later reject deployment targets below iOS 15.0 (Xcode 26 and earlier only warn), so on Xcode 27+ the script builds the XCFramework for **iOS 15.0** by default. To choose a different minimum, set `IPHONEOS_DEPLOYMENT_TARGET`, for example `IPHONEOS_DEPLOYMENT_TARGET=16.0 scripts/build-xcframework.sh`. The script prints the minimum iOS version it built for.
+
 <!-- TODO: link "migration guide" to the CocoaPods migration wiki page -->
 Drag `build/ConstructorAutocomplete.xcframework` into your Xcode project, and set it to **Embed & Sign** under your target's **General > Frameworks, Libraries, and Embedded Content**. See the migration guide for the full steps.
 
