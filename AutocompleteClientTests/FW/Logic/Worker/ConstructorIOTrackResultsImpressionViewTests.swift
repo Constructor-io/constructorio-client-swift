@@ -8,6 +8,7 @@
 
 import ConstructorAutocomplete
 import OHHTTPStubs
+import OHHTTPStubsSwift
 import XCTest
 
 class ConstructorIOTrackResultsImpressionViewTests: XCTestCase {
@@ -21,7 +22,7 @@ class ConstructorIOTrackResultsImpressionViewTests: XCTestCase {
 
     override func tearDown() {
         super.tearDown()
-        OHHTTPStubs.removeAllStubs()
+        HTTPStubs.removeAllStubs()
     }
 
     func testTrackResultsImpressionView() {
@@ -111,7 +112,7 @@ class ConstructorIOTrackResultsImpressionViewTests: XCTestCase {
     func testTrackResultsImpressionView_WithEmptyItems() {
         stub(regex("https://ac.cnstrc.com/v2/behavioral_action/impression_view?_dt=\(kRegexTimestamp)&c=\(kRegexVersion)&i=\(kRegexClientID)&key=\(kRegexAutocompleteKey)&s=\(kRegexSession)&\(TestConstants.defaultSegments)")) { _ in
             XCTFail("No network request should be made when items is empty")
-            return OHHTTPStubsResponse(data: Data(), statusCode: 200, headers: nil)
+            return HTTPStubsResponse(data: Data(), statusCode: 200, headers: nil)
         }
         self.constructor.trackResultsImpressionView(items: [], searchTerm: "shoes", completionHandler: { _ in
             XCTFail("Completion handler should not be called when items is empty")

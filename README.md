@@ -4,29 +4,52 @@
 
 An iOS Client for [Constructor.io](http://constructor.io/). [Constructor.io](http://constructor.io/) provides search as a service that optimizes results using artificial intelligence (including natural language processing, re-ranking to optimize for conversions, and user personalization).
 
+<!-- TODO: link "migration guide" to the CocoaPods migration wiki page -->
+> [!IMPORTANT]
+> **CocoaPods:** CocoaPods is now read-only, and v4.10.0 is the final version of the SDK published to the CocoaPods registry. Existing versions remain available and installations remain functional. See the migration guide for more information.
+
 ## Documentation
 
 Full API documentation is available on [Github Pages](https://constructor-io.github.io/constructorio-client-swift/)
 
 ## 1. Import
 
-### 1.a Import using CocoaPods
+The SDK requires iOS 11.0 or later.
 
-First make sure you have [CocoaPods installed](https://guides.cocoapods.org/using/getting-started.html). Then create an empty text file in your project’s root directory called ‘Podfile’. Add the following lines to the file:
+### 1.a Import using Swift Package Manager (recommended)
 
-```use_frameworks!
-target ‘YOUR_TARGET_NAME’ do
-   pod ‘ConstructorAutocomplete'
-end
+In Xcode, choose **File > Add Package Dependencies…** and enter Constructor's Swift Client repository URL
+```
+https://github.com/constructor-io/constructorio-client-swift
 ```
 
-Open the terminal (make sure you’re located in the project root) and type
+If you develop frameworks and would like to utilize the Swift API Client as a dependency, update your `Package.swift` file with the following. Replace `from:` with your preferred version number:
+
+```swift
+let package = Package(
+    dependencies: [
+        .package(url: "https://github.com/Constructor-io/constructorio-client-swift", from: "4.11.0")
+    ],
+)
+```
+
+### 1.b Manual installation (XCFramework)
+
+If your app can't use Swift Package Manager, build the SDK as an XCFramework from a release tag and add it to your project:
 
 ```bash
-pod install
+git clone --branch v4.11.0 https://github.com/Constructor-io/constructorio-client-swift.git
+cd constructorio-client-swift
+scripts/build-xcframework.sh
 ```
 
-### 1.b Import using Carthage
+> [!NOTE]
+> Xcode 27 and later reject deployment targets below iOS 15.0 (Xcode 26 and earlier only warn), so on Xcode 27+ the script builds the XCFramework for **iOS 15.0** by default. To choose a different minimum, set `IPHONEOS_DEPLOYMENT_TARGET`, for example `IPHONEOS_DEPLOYMENT_TARGET=16.0 scripts/build-xcframework.sh`. The script prints the minimum iOS version it built for.
+
+<!-- TODO: link "migration guide" to the CocoaPods migration wiki page -->
+Drag `build/ConstructorAutocomplete.xcframework` into your Xcode project, and set it to **Embed & Sign** under your target's **General > Frameworks, Libraries, and Embedded Content**. See the migration guide for the full steps.
+
+### 1.c Import using Carthage
 
 First, make sure you have [Carthage installed](https://github.com/Carthage/Carthage#installing-carthage). Then create an empty text file called ‘Cartfile’ in your project root directory. Now, add the following lines:
 
@@ -42,23 +65,11 @@ carthage update
 
 Drag the `ConstructorIO.framework` from Carthage/Build/iOS into your project and link it with your application target. Also, make sure to copy the framework by adding a new Copy Files phase.
 
-### 1.c Import using Swift Package Manager
+### 1.d Import using CocoaPods
 
-To install using SwiftPM. Go into Xcode and click on `File` > `Add Package Dependency` and enter [Constructor's Swift Client repository URL](https://github.com/constructor-io/constructorio-client-swift).
-
-If you develop frameworks and would like to utilize the Swift API Client as a dependency, update your `Package.swift` file with the following:
-
-```swift
-let package = Package(
-    // 3.3.13 ..< 4.0.0
-    dependencies: [
-        .package(url: "https://github.com/constructor-io/constructorio-client-swift", from: "3.3.13")
-    ],
-    // ...
-)
-```
-
-Lastly, you'll just need to import `ConstructorAutocomplete` to your source files to begin using it.
+<!-- TODO: link "migration guide" to the CocoaPods migration wiki page -->
+> [!IMPORTANT]
+> **CocoaPods:** CocoaPods is now read-only, and v4.10.0 is the final version of the SDK published to the CocoaPods registry. Existing versions remain available and installations remain functional. See the migration guide for more information.
 
 ## 2. Retrieve an API key
 

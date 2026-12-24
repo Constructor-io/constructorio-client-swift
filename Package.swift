@@ -1,9 +1,9 @@
-// swift-tools-version:5.1
+// swift-tools-version:5.5
 import PackageDescription
 
 let package = Package(
     name: "ConstructorIO",
-    
+
     platforms: [
         .iOS(.v11)
     ],
@@ -12,6 +12,16 @@ let package = Package(
     ],
     targets: [
         .target(name: "ConstructorAutocomplete",
-                path: "AutocompleteClient/")
+                path: "AutocompleteClient/",
+                exclude: [
+                    "Info.plist",
+                    "ConstructorAutocomplete-Swift.h"
+                ],
+                resources: [
+                    .process("Resources"),
+                    .process("FW/UI/DefaultSearchItemCell.xib"),
+                    .process("FW/UI/Empty/EmptyScreenView.xib"),
+                    .process("PrivacyInfo.xcprivacy")
+                ])
     ]
 )

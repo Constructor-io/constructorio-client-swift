@@ -8,6 +8,7 @@
 
 import ConstructorAutocomplete
 import OHHTTPStubs
+import OHHTTPStubsSwift
 import XCTest
 
 class ConstructorIOTrackProductInsightsAgentFocusTests: XCTestCase {
@@ -27,7 +28,7 @@ class ConstructorIOTrackProductInsightsAgentFocusTests: XCTestCase {
 
     override func tearDown() {
         super.tearDown()
-        OHHTTPStubs.removeAllStubs()
+        HTTPStubs.removeAllStubs()
     }
 
     func testTrackProductInsightsAgentFocus() {
