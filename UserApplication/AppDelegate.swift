@@ -29,7 +29,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CIOAutocompleteDelegate, 
         
         self.cart = self.cartPersistence.loadCart() ?? Cart()
         
-        // On iOS 13 and later SceneDelegate creates the window, once the scene connects
+        // iOS 12 and earlier have no scenes, so the window is created here, when the app launches.
+        // On iOS 13 and later SceneDelegate creates it, once the scene connects.
         if #unavailable(iOS 13.0) {
             self.showAutocompleteViewControllerAsRoot(in: UIWindow(frame: UIScreen.main.bounds))
         }
@@ -88,9 +89,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CIOAutocompleteDelegate, 
         if let cartObserver = self.cartObserver {
             NotificationCenter.default.removeObserver(cartObserver)
         }
-        self.cartObserver = NotificationCenter.default.addObserver(forName: kNotificationDidAddItemToCart, object: nil, queue: OperationQueue.main) { notification in
+        self.cartObserver = NotificationCenter.default.addObserver(forName: kNotificationDidAddItemToCart, object: nil, queue: OperationQueue.main) { [weak viewController] notification in
             guard let item = notification.cartItem() else { return }
-            guard let constructor = viewController.constructorIO else { return }
+            guard let constructor = viewController?.constructorIO else { return }
             constructor.trackConversion(itemName: item.title, customerID: "a-customer-id", revenue: Double(item.price))
         }
     }
