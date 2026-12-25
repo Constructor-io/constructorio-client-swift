@@ -63,6 +63,7 @@
 		120264B1D888913DB32E9BDD /* ConstructorIOTrackAgentResultLoadStartedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B2AB45915473F18E0232C00 /* ConstructorIOTrackAgentResultLoadStartedTests.swift */; };
 		12856114DA0E06D22F228AF4 /* CIOTrackProductInsightsAgentQuestionSubmitRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = DADC00EC0CF7961F94F3DF15 /* CIOTrackProductInsightsAgentQuestionSubmitRequest.swift */; };
 		12E9B333053CDAF000D91898 /* ConstructorIOTrackAgentSubmitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9285ABCDB8F27B257DC85C7 /* ConstructorIOTrackAgentSubmitTests.swift */; };
+		12F95DBBA4B8C8C451521400 /* AutocompleteViewControllerMemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E649BDF9EF24E496C42F101 /* AutocompleteViewControllerMemoryTests.swift */; };
 		13D84626E02649E5690DEDBE /* ConstructorIOTrackAgentResultViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14F639EF2F5B572DE847C09B /* ConstructorIOTrackAgentResultViewTests.swift */; };
 		151BD639718ABAB1CB984AA7 /* CIOProductInsightsAgentQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9C0EF1F8EE9EC8B9A8B5F73 /* CIOProductInsightsAgentQuestion.swift */; };
 		287F2A489FC50C1FD4A33FAF /* TrackProductInsightsAgentQuestionSubmitRequestBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE11F4EB73A03F056BC1153E /* TrackProductInsightsAgentQuestionSubmitRequestBuilderTests.swift */; };
@@ -497,6 +498,7 @@
 		0D0BB2A5C31AC46886069B7A /* ConstructorIOTrackProductInsightsAgentResultClickTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConstructorIOTrackProductInsightsAgentResultClickTests.swift; sourceTree = "<group>"; };
 		0DC4701329FBCAC12F65D2F2 /* CIOTrackProductInsightsAgentAnswerViewData.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CIOTrackProductInsightsAgentAnswerViewData.swift; sourceTree = "<group>"; };
 		0DF54EC50588B3DA1C99AE3B /* ConstructorIOTrackProductInsightsAgentViewsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConstructorIOTrackProductInsightsAgentViewsTests.swift; sourceTree = "<group>"; };
+		0E649BDF9EF24E496C42F101 /* AutocompleteViewControllerMemoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutocompleteViewControllerMemoryTests.swift; sourceTree = "<group>"; };
 		14F639EF2F5B572DE847C09B /* ConstructorIOTrackAgentResultViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConstructorIOTrackAgentResultViewTests.swift; sourceTree = "<group>"; };
 		19B352A04190627348E9FEA3 /* CIOTrackProductInsightsAgentQuestionClickRequest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CIOTrackProductInsightsAgentQuestionClickRequest.swift; sourceTree = "<group>"; };
 		25D9704C68C3A419912C856D /* CIOTrackProductInsightsAgentOutOfViewData.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CIOTrackProductInsightsAgentOutOfViewData.swift; sourceTree = "<group>"; };
@@ -1958,6 +1960,7 @@
 			isa = PBXGroup;
 			children = (
 				F66B216F21DF8FC100AAB030 /* AutocompleteViewControllerTests.swift */,
+				0E649BDF9EF24E496C42F101 /* AutocompleteViewControllerMemoryTests.swift */,
 			);
 			path = ViewController;
 			sourceTree = "<group>";
@@ -2842,6 +2845,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F66B217021DF8FC100AAB030 /* AutocompleteViewControllerTests.swift in Sources */,
+				12F95DBBA4B8C8C451521400 /* AutocompleteViewControllerMemoryTests.swift in Sources */,
 				F66B216B21DF8B9900AAB030 /* UIViewAnimationTests.swift in Sources */,
 				BFC9503025D499B600118D4C /* RecommendationsResponseParserTests.swift in Sources */,
 				08A7E41C257601CF000FA02F /* TrackBrowseResultClickRequestBuilder.swift in Sources */,

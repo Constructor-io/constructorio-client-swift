@@ -10,7 +10,11 @@ import Foundation
 
 public struct CIOAutocompleteResponseParser: AbstractAutocompleteResponseParser {
 
-    public var delegate: ResponseParserDelegate?
+    /**
+     The object that acts as the delegate of the autocomplete response parser.
+     The object must adopt the ResponseParserDelegate protocol. The delegate is not retained.
+     */
+    public weak var delegate: ResponseParserDelegate?
     public var maxGroups: Int? = 0
     
     init() {}
