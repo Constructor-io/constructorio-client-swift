@@ -10,7 +10,15 @@ import Foundation
 
 public struct CIOAutocompleteResponseParser: AbstractAutocompleteResponseParser {
 
-    public var delegate: ResponseParserDelegate?
+    /**
+     The object that acts as the delegate of the autocomplete response parser.
+     The object must adopt the ResponseParserDelegate protocol. The delegate is not retained.
+     */
+    public weak var delegate: ResponseParserDelegate?
+
+    /**
+     The maximum number of groups shown per result when there is no delegate. A value of nil counts as 0.
+     */
     public var maxGroups: Int? = 0
     
     init() {}
@@ -117,7 +125,7 @@ public struct CIOAutocompleteResponseParser: AbstractAutocompleteResponseParser 
     }
 
     fileprivate func delegateMaximumGroupsShownPerResult(result: CIOResult, at index: Int) -> Int {
-        return self.delegate?.maximumGroupsShownPerResult(result: result, at: index) ?? self.maxGroups!
+        return self.delegate?.maximumGroupsShownPerResult(result: result, at: index) ?? self.maxGroups ?? 0
     }
 
     fileprivate func delegateShouldParseResult(_ result: CIOResult, _ group: CIOGroup?) -> Bool? {
