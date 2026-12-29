@@ -105,20 +105,18 @@ In most cases, you will want to store those parameters as cookies preferably as 
 
 When A/B testing, it is important to specify which cell the user is being assigned to. Information about the test cell can be set through the `ConstructorIOConfig` object.
 
-```kotlin
-let testCell = CIOABTestCell
-
+```swift
 let config = ConstructorIOConfig(
    apiKey: "YOUR API KEY",
-   baseURL: "https://ac.cnstrc.com", // default service url. protocol must be specified (i.e. https)
-   testCells: [CIOABTestCell(key: "constructorio_test", value: "control_1")]
+   testCells: [CIOABTestCell(key: "constructorio", value: "control")],
+   baseURL: "https://ac.cnstrc.com" // default service url. protocol must be specified (i.e. https)
 )
 
 // Create the client instance
 let constructorIO = ConstructorIO(config: config)
 
 // The test cells in the config can be edited after instantiating the client instance
-constructorIO.config.testCells = [CIOABTestCell(key: "constructorio_test", value: "experiment_1")]
+constructorIO.config.testCells = [CIOABTestCell(key: "constructorio", value: "constructor")]
 ```
 
 ## 6. Request Autocomplete Results
