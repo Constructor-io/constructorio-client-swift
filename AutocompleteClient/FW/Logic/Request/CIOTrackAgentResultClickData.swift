@@ -20,12 +20,13 @@ struct CIOTrackAgentResultClickData: CIORequestData {
     let variationID: String?
     let sectionName: String?
     let intentResultID: String?
+    let threadID: String?
 
     func url(with baseURL: String) -> String {
         return String(format: Constants.TrackAgentResultClick.format, baseURL)
     }
 
-    init(intent: String, searchResultID: String, itemID: String? = nil, itemName: String? = nil, variationID: String? = nil, sectionName: String? = nil, intentResultID: String? = nil) {
+    init(intent: String, searchResultID: String, itemID: String? = nil, itemName: String? = nil, variationID: String? = nil, sectionName: String? = nil, intentResultID: String? = nil, threadID: String? = nil) {
         self.intent = intent
         self.searchResultID = searchResultID
         self.itemID = itemID
@@ -33,6 +34,7 @@ struct CIOTrackAgentResultClickData: CIORequestData {
         self.variationID = variationID
         self.sectionName = sectionName
         self.intentResultID = intentResultID
+        self.threadID = threadID
     }
 
     func decorateRequest(requestBuilder: RequestBuilder) {}
@@ -61,6 +63,11 @@ struct CIOTrackAgentResultClickData: CIORequestData {
         }
         if self.intentResultID != nil {
             dict["intent_result_id"] = self.intentResultID
+        }
+        // Left out when empty, because the API would reject the whole event.
+        // The fields above keep their plain nil check for compatibility.
+        if let threadID = self.threadID, !threadID.isEmpty {
+            dict["thread_id"] = threadID
         }
 
         dict["beacon"] = true

@@ -842,19 +842,23 @@ public class ConstructorIO: CIOSessionManagerDelegate {
     /**
      Track when a user submits a query to the agent (Agent Search Assistant)
 
+     Call it for every question, including taps on suggestion and follow-up chips, not only typed ones.
+
      - Parameters:
         - intent: The intent the user submitted
         - sectionName: The name of the section the results are associated with
+        - source: How the question was asked: `input` (typed), `suggestion` (suggestion chip) or `follow_up` (follow-up chip)
+        - threadID: The ID of the conversation thread, from the agent's response. Send it on every event of the conversation. The first submit of a new conversation may not have one yet
         - completionHandler: The callback to execute on completion.
 
      ### Usage Example: ###
      ```
-     constructorIO.trackAgentSubmit(intent: "show me healthy snacks")
+     constructorIO.trackAgentSubmit(intent: "show me healthy snacks", source: "suggestion", threadID: "a7c1e2d4-5b6f-4a80-9c3d-2e1f0a9b8c7d")
      ```
      */
-    public func trackAgentSubmit(intent: String, sectionName: String? = nil, completionHandler: TrackingCompletionHandler? = nil) {
+    public func trackAgentSubmit(intent: String, sectionName: String? = nil, source: String? = nil, threadID: String? = nil, completionHandler: TrackingCompletionHandler? = nil) {
         let section = sectionName ?? self.config.defaultItemSectionName ?? Constants.Track.defaultItemSectionName
-        let data = CIOTrackAgentSubmitData(intent: intent, sectionName: section)
+        let data = CIOTrackAgentSubmitData(intent: intent, sectionName: section, source: source, threadID: threadID)
         let request = self.buildRequest(data: data)
         executeTracking(request, completionHandler: completionHandler)
     }
@@ -866,6 +870,7 @@ public class ConstructorIO: CIOSessionManagerDelegate {
         - intent: The intent the user submitted
         - sectionName: The name of the section the results are associated with
         - intentResultID: Identifier of the intent result set
+        - threadID: The ID of the conversation thread, from the agent's response. Send it on every event of the conversation
         - completionHandler: The callback to execute on completion.
 
      ### Usage Example: ###
@@ -873,9 +878,9 @@ public class ConstructorIO: CIOSessionManagerDelegate {
      constructorIO.trackAgentResultLoadStarted(intent: "show me healthy snacks", intentResultID: "179b8a0e-3799-4a31-be87-127b06871de2")
      ```
      */
-    public func trackAgentResultLoadStarted(intent: String, sectionName: String? = nil, intentResultID: String? = nil, completionHandler: TrackingCompletionHandler? = nil) {
+    public func trackAgentResultLoadStarted(intent: String, sectionName: String? = nil, intentResultID: String? = nil, threadID: String? = nil, completionHandler: TrackingCompletionHandler? = nil) {
         let section = sectionName ?? self.config.defaultItemSectionName ?? Constants.Track.defaultItemSectionName
-        let data = CIOTrackAgentResultLoadStartedData(intent: intent, sectionName: section, intentResultID: intentResultID)
+        let data = CIOTrackAgentResultLoadStartedData(intent: intent, sectionName: section, intentResultID: intentResultID, threadID: threadID)
         let request = self.buildRequest(data: data)
         executeTracking(request, completionHandler: completionHandler)
     }
@@ -888,6 +893,7 @@ public class ConstructorIO: CIOSessionManagerDelegate {
         - searchResultCount: The total number of results that were loaded
         - sectionName: The name of the section the results are associated with
         - intentResultID: Identifier of the intent result set
+        - threadID: The ID of the conversation thread, from the agent's response. Send it on every event of the conversation
         - completionHandler: The callback to execute on completion.
 
      ### Usage Example: ###
@@ -895,9 +901,9 @@ public class ConstructorIO: CIOSessionManagerDelegate {
      constructorIO.trackAgentResultLoadFinished(intent: "show me healthy snacks", searchResultCount: 25, intentResultID: "179b8a0e-3799-4a31-be87-127b06871de2")
      ```
      */
-    public func trackAgentResultLoadFinished(intent: String, searchResultCount: Int, sectionName: String? = nil, intentResultID: String? = nil, completionHandler: TrackingCompletionHandler? = nil) {
+    public func trackAgentResultLoadFinished(intent: String, searchResultCount: Int, sectionName: String? = nil, intentResultID: String? = nil, threadID: String? = nil, completionHandler: TrackingCompletionHandler? = nil) {
         let section = sectionName ?? self.config.defaultItemSectionName ?? Constants.Track.defaultItemSectionName
-        let data = CIOTrackAgentResultLoadFinishedData(intent: intent, searchResultCount: searchResultCount, sectionName: section, intentResultID: intentResultID)
+        let data = CIOTrackAgentResultLoadFinishedData(intent: intent, searchResultCount: searchResultCount, sectionName: section, intentResultID: intentResultID, threadID: threadID)
         let request = self.buildRequest(data: data)
         executeTracking(request, completionHandler: completionHandler)
     }
@@ -913,6 +919,7 @@ public class ConstructorIO: CIOSessionManagerDelegate {
         - variationID: The variation ID
         - sectionName: The name of the section the results are associated with
         - intentResultID: Identifier of the intent result set
+        - threadID: The ID of the conversation thread, from the agent's response. Send it on every event of the conversation
         - completionHandler: The callback to execute on completion.
 
      ### Usage Example: ###
@@ -920,9 +927,9 @@ public class ConstructorIO: CIOSessionManagerDelegate {
      constructorIO.trackAgentResultClick(intent: "show me healthy snacks", searchResultID: "179b8a0e-3799-4a31-be87-127b06871de2", itemID: "7654321-BA", itemName: "Trail Mix", variationID: "7654321-BA-738")
      ```
      */
-    public func trackAgentResultClick(intent: String, searchResultID: String, itemID: String? = nil, itemName: String? = nil, variationID: String? = nil, sectionName: String? = nil, intentResultID: String? = nil, completionHandler: TrackingCompletionHandler? = nil) {
+    public func trackAgentResultClick(intent: String, searchResultID: String, itemID: String? = nil, itemName: String? = nil, variationID: String? = nil, sectionName: String? = nil, intentResultID: String? = nil, threadID: String? = nil, completionHandler: TrackingCompletionHandler? = nil) {
         let section = sectionName ?? self.config.defaultItemSectionName ?? Constants.Track.defaultItemSectionName
-        let data = CIOTrackAgentResultClickData(intent: intent, searchResultID: searchResultID, itemID: itemID, itemName: itemName, variationID: variationID, sectionName: section, intentResultID: intentResultID)
+        let data = CIOTrackAgentResultClickData(intent: intent, searchResultID: searchResultID, itemID: itemID, itemName: itemName, variationID: variationID, sectionName: section, intentResultID: intentResultID, threadID: threadID)
         let request = self.buildRequest(data: data)
         executeTracking(request, completionHandler: completionHandler)
     }
@@ -937,6 +944,7 @@ public class ConstructorIO: CIOSessionManagerDelegate {
         - items: The items that were viewed (capped at 100)
         - sectionName: The name of the section the results are associated with
         - intentResultID: Identifier of the intent result set
+        - threadID: The ID of the conversation thread, from the agent's response. Send it on every event of the conversation
         - completionHandler: The callback to execute on completion.
 
      ### Usage Example: ###
@@ -944,9 +952,9 @@ public class ConstructorIO: CIOSessionManagerDelegate {
      constructorIO.trackAgentResultView(intent: "show me healthy snacks", searchResultID: "179b8a0e-3799-4a31-be87-127b06871de2", numResultsViewed: 5, items: [CIOItem(customerID: "7654321-BA")])
      ```
      */
-    public func trackAgentResultView(intent: String, searchResultID: String, numResultsViewed: Int, items: [CIOItem]? = nil, sectionName: String? = nil, intentResultID: String? = nil, completionHandler: TrackingCompletionHandler? = nil) {
+    public func trackAgentResultView(intent: String, searchResultID: String, numResultsViewed: Int, items: [CIOItem]? = nil, sectionName: String? = nil, intentResultID: String? = nil, threadID: String? = nil, completionHandler: TrackingCompletionHandler? = nil) {
         let section = sectionName ?? self.config.defaultItemSectionName ?? Constants.Track.defaultItemSectionName
-        let data = CIOTrackAgentResultViewData(intent: intent, searchResultID: searchResultID, numResultsViewed: numResultsViewed, items: items, sectionName: section, intentResultID: intentResultID)
+        let data = CIOTrackAgentResultViewData(intent: intent, searchResultID: searchResultID, numResultsViewed: numResultsViewed, items: items, sectionName: section, intentResultID: intentResultID, threadID: threadID)
         let request = self.buildRequest(data: data)
         executeTracking(request, completionHandler: completionHandler)
     }
@@ -960,6 +968,7 @@ public class ConstructorIO: CIOSessionManagerDelegate {
         - searchResultID: Identifier of the search result set
         - sectionName: The name of the section the results are associated with
         - intentResultID: Identifier of the intent result set
+        - threadID: The ID of the conversation thread, from the agent's response. Send it on every event of the conversation
         - completionHandler: The callback to execute on completion.
 
      ### Usage Example: ###
@@ -967,9 +976,33 @@ public class ConstructorIO: CIOSessionManagerDelegate {
      constructorIO.trackAgentSearchSubmit(intent: "show me healthy snacks", searchTerm: "trail mix", searchResultID: "179b8a0e-3799-4a31-be87-127b06871de2")
      ```
      */
-    public func trackAgentSearchSubmit(intent: String, searchTerm: String, searchResultID: String, sectionName: String? = nil, intentResultID: String? = nil, completionHandler: TrackingCompletionHandler? = nil) {
+    public func trackAgentSearchSubmit(intent: String, searchTerm: String, searchResultID: String, sectionName: String? = nil, intentResultID: String? = nil, threadID: String? = nil, completionHandler: TrackingCompletionHandler? = nil) {
         let section = sectionName ?? self.config.defaultItemSectionName ?? Constants.Track.defaultItemSectionName
-        let data = CIOTrackAgentSearchSubmitData(intent: intent, searchTerm: searchTerm, searchResultID: searchResultID, sectionName: section, intentResultID: intentResultID)
+        let data = CIOTrackAgentSearchSubmitData(intent: intent, searchTerm: searchTerm, searchResultID: searchResultID, sectionName: section, intentResultID: intentResultID, threadID: threadID)
+        let request = self.buildRequest(data: data)
+        executeTracking(request, completionHandler: completionHandler)
+    }
+
+    /**
+     Track when a user clicks a button that opens or starts the agent (Agent Search Assistant)
+
+     - Parameters:
+        - mode: The agent mode that the button opens or starts
+        - agentDomain: The agent experience that the button opens or starts, such as `explorer`. Send the `domain` that you use in your requests to the agent, not a host name. Optional, but send it when you know it
+        - positionOnPage: A stable label that describes where the button is placed on the page
+        - pageType: The type of page where the button was clicked
+        - instanceID: The 1-based index that tells apart buttons with the same mode and position during one page view. Use 1 when there is only one. The API rejects the whole event if the value is below 1
+        - sectionName: The name of the section of the index to use (defaults to the configured default section, or "Products")
+        - completionHandler: The callback to execute on completion.
+
+     ### Usage Example: ###
+     ```
+     constructorIO.trackAgentButtonClick(mode: .chat, agentDomain: "explorer", positionOnPage: "search_bar", pageType: .home, instanceID: 1)
+     ```
+     */
+    public func trackAgentButtonClick(mode: CIOAgentMode, agentDomain: String? = nil, positionOnPage: String? = nil, pageType: CIOAgentPageType? = nil, instanceID: Int? = nil, sectionName: String? = nil, completionHandler: TrackingCompletionHandler? = nil) {
+        let section = sectionName ?? self.config.defaultItemSectionName ?? Constants.Track.defaultItemSectionName
+        let data = CIOTrackAgentButtonClickData(mode: mode, agentDomain: agentDomain, positionOnPage: positionOnPage, pageType: pageType, instanceID: instanceID, sectionName: section)
         let request = self.buildRequest(data: data)
         executeTracking(request, completionHandler: completionHandler)
     }
