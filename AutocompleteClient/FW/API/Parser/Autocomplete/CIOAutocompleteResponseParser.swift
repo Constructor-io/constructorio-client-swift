@@ -81,7 +81,7 @@ public struct CIOAutocompleteResponseParser: AbstractAutocompleteResponseParser 
                 // If the base result is filtered out, we don't show
                 // the group search options.
                 if let shouldParseResult = self.delegateShouldParseResult(autocompleteResult, nil), shouldParseResult == false {
-                    return []
+                    return arr
                 }
 
                 var itemsInGroups: [CIOAutocompleteResult] = []

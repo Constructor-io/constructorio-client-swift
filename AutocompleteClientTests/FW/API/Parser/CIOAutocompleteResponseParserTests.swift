@@ -141,6 +141,26 @@ class CIOAutocompleteResponseParserTests: XCTestCase {
             XCTFail("Parser should never throw an exception when a valid JSON string is passed.")
         }
     }
+
+    func testParsingValidJSONKeepsOtherResultsInOrder_IfDelegateMethodReturnsFalseForOneResult() {
+        let data = TestResource.load(name: TestResource.Response.multipleSectionsJSONFilename)
+
+        // create mock delegate that hides the third of the five search suggestions
+        let del = MockResponseParserDelegate()
+        del.shouldParseResultInGroup = { result, _ in return result.value != "titanics" }
+        responseParser.delegate = del
+
+        do {
+            let response = try responseParser.parse(autocompleteResponseData: data)
+            let searchSuggestions = response.getSearchSuggestions()!
+
+            let suggestionsWithNilGroup = searchSuggestions.filter { $0.group == nil }.map { $0.result.value }
+
+            XCTAssertEqual(suggestionsWithNilGroup, ["titanic", "titanica", "titan", "titans"], "Hiding one result should keep all other results, in the same order.")
+        } catch {
+            XCTFail("Parser should never throw an exception when a valid JSON string is passed.")
+        }
+    }
     
     func testParsingMultipleGroupsJSONString_HasCorrectItemCountWithZeroMaxGroups() {
         let data = TestResource.load(name: TestResource.Response.multipleGroupsJSONFilename)
