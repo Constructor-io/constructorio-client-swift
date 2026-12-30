@@ -35,10 +35,10 @@ class URLSessionNetworkClient: NetworkClient {
                 errorMessage = jsonObj?["message"] as? String
             }
 
-            // Check if response code corresponds to a ConstructorIOError
-            let constructorErrorType = CIOErrorType(rawValue: httpResponse.statusCode)
-            if constructorErrorType != nil {
-                let constructorError = CIOError(errorType: constructorErrorType!, errorMessage: errorMessage)
+            // Any response code outside 200-299 is an error, an unknownError if CIOErrorType has no case for it
+            if !(200...299).contains(httpResponse.statusCode) {
+                let constructorErrorType = CIOErrorType(rawValue: httpResponse.statusCode) ?? .unknownError
+                let constructorError = CIOError(errorType: constructorErrorType, errorMessage: errorMessage)
                 completionHandler(NetworkResponse(error: constructorError))
                 return
             }
