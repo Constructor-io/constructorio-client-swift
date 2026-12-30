@@ -1162,7 +1162,7 @@ public class ConstructorIO: CIOSessionManagerDelegate {
     }
 
     /**
-     Set a custom sessionID
+     Set a custom sessionID. All `ConstructorIO` instances of the app use it.
 
      - Parameters:
         - sessionID: The Session ID

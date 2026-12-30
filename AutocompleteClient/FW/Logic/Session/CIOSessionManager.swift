@@ -97,12 +97,24 @@ class CIOSessionManager: SessionManager {
 
         // Both can run code of the app that waits for another SDK call, so the store must not be locked anymore
         if shouldSave {
-            self.store.loader.saveSession(session)
+            self.saveSession()
         }
         if isNew {
             self.delegate?.sessionDidChange(from: previous.id, to: session.id)
         }
-        return session.id
+        // That code may have set another number
+        return self.session.id
+    }
+
+    /**
+     Saves the session on the main thread. On another thread, `UserDefaults` waits for the app's observers on the main thread, which may itself be waiting for the SDK.
+     */
+    private func saveSession() {
+        if Thread.isMainThread {
+            self.store.loader.saveSession(self.session)
+        } else {
+            DispatchQueue.main.async { self.saveSession() }
+        }
     }
 
     deinit {

@@ -23,6 +23,8 @@ class SessionTimeoutTests: XCTestCase {
         self.startedSessions.append(to)
     }
 
+    private let networkClient = RecordingNetworkClient()
+
     override func setUp() {
         super.setUp()
         CIOSessionLoader().clearSession()
@@ -64,6 +66,18 @@ class SessionTimeoutTests: XCTestCase {
 
         XCTAssertEqual(self.session(of: manager, at: 49), 100, "The app set the number 29 minutes ago.")
         XCTAssertEqual(self.startedSessions, [100])
+    }
+
+    func testSession_SetByTheApp_WhileANewOneIsReported_IsUsedAtOnce() {
+        let manager = CIOSessionManager(dateProvider: self.clock, timeout: 1800, sessionLoader: NoSessionLoader())
+        let delegate = ClosureSessionManagerDelegate { _, to in
+            if to == 2 {
+                manager.setSessionID(id: 100)
+            }
+        }
+        manager.delegate = delegate
+
+        XCTAssertEqual(self.session(of: manager, at: 30), 100)
     }
 
     func testSession_ReturningToTheApp_RestartsTheTimeout() {
@@ -133,16 +147,14 @@ class SessionTimeoutTests: XCTestCase {
         XCTAssertLessThan(calls, 20, "The call of the app should not save the session and notify the app again.")
     }
 
-    func testSession_SavedLastUse_IsAtMostAMinuteOld() {
+    func testSession_SavedLastUse_IsLessThanAMinuteOld() {
         let manager = self.startApp(at: 0)
-        // A call every 10 seconds until 21:50. The last full minute before that is 21:00.
-        for call in 0...131 {
-            XCTAssertEqual(self.session(of: manager, at: Double(call) / 6), 1)
-        }
 
-        // 28:50 after the last call, so 29:50 at most after the time that was saved
-        let restart = 131.0 / 6 + 28.0 + 5.0 / 6
-        XCTAssertEqual(self.session(of: self.startApp(at: restart), at: restart), 1)
+        for minute in stride(from: 0.0, through: 60, by: 1.0 / 6) {
+            XCTAssertEqual(self.session(of: manager, at: minute), 1)
+            let saved = CIOSessionLoader().loadSession()?.lastAccessedAt ?? 0
+            XCTAssertLessThan(self.clock.provideDate().timeIntervalSince1970 - saved, 60, "Minute \(minute)")
+        }
     }
 
     func testSession_LastUse_IsSaved_AfterTheClockIsSetBack() {
@@ -216,12 +228,7 @@ class SessionTimeoutTests: XCTestCase {
         var answers: [DispatchTimeoutResult] = []
         let useTheSDKOnAnotherThread = {
             guard Thread.isMainThread else { return }
-            let done = DispatchSemaphore(value: 0)
-            Thread.detachNewThread {
-                _ = manager.getSessionWithIncrement()
-                done.signal()
-            }
-            answers.append(done.wait(timeout: .now() + 2))
+            answers.append(self.waitForBackgroundUse(of: manager))
         }
         let observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: nil) { _ in
             useTheSDKOnAnotherThread()
@@ -236,15 +243,44 @@ class SessionTimeoutTests: XCTestCase {
         XCTAssertFalse(answers.contains(.timedOut), "The other thread should not have to wait for the save or for the report.")
     }
 
-    // MARK: Helpers
+    func testSession_SavedFromABackgroundThread_DoesNotWaitForTheMainThread() {
+        // Every save calls this observer on the main thread, which is busy waiting for the SDK.
+        let observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        let manager = self.startApp(at: 0)
+        self.minute = 10
 
-    private func session(of manager: SessionManager, at minute: Double) -> Int {
+        XCTAssertEqual(self.waitForBackgroundUse(of: manager), .success, "The app would hang.")
+
+        self.finishWorkOnMainThread()
+        XCTAssertEqual(CIOSessionLoader().loadSession()?.lastAccessedAt, self.clock.provideDate().timeIntervalSince1970, "The last use should still be saved.")
+    }
+
+    func testSession_SavedLate_KeepsTheNumberSetMeanwhile() {
+        let manager = self.startApp(at: 0)
+        self.minute = 30
+        XCTAssertEqual(self.waitForBackgroundUse(of: manager), .success)
+        XCTAssertEqual(manager.getSessionWithoutIncrement(), 2)
+
+        // The save of session 2 still waits for the main thread.
+        manager.setSessionID(id: 100)
+        self.finishWorkOnMainThread()
+
+        XCTAssertEqual(CIOSessionLoader().loadSession()?.id, 100)
+    }
+}
+
+// MARK: - Helpers
+
+private extension SessionTimeoutTests {
+
+    func session(of manager: SessionManager, at minute: Double) -> Int {
         self.minute = minute
         return manager.getSessionWithIncrement()
     }
 
     /// Runs the block on several threads at once and waits for all of them.
-    private func runOnThreads(_ count: Int, _ block: @escaping () -> Void) {
+    func runOnThreads(_ count: Int, _ block: @escaping () -> Void) {
         let start = DispatchGroup()
         let end = DispatchGroup()
         for _ in 0..<count {
@@ -262,8 +298,25 @@ class SessionTimeoutTests: XCTestCase {
         end.wait()
     }
 
+    /// Uses the session on a background thread, while the main thread waits for it.
+    func waitForBackgroundUse(of manager: SessionManager) -> DispatchTimeoutResult {
+        let done = DispatchSemaphore(value: 0)
+        Thread.detachNewThread {
+            _ = manager.getSessionWithIncrement()
+            done.signal()
+        }
+        return done.wait(timeout: .now() + 2)
+    }
+
+    /// Runs everything that waits for the main thread.
+    func finishWorkOnMainThread() {
+        let done = self.expectation(description: "The main thread has nothing left to do")
+        DispatchQueue.main.async { done.fulfill() }
+        self.wait(for: [done], timeout: 2)
+    }
+
     /// Does what the SDK does when an app starts: it loads the saved session.
-    private func startApp(at minute: Double) -> SessionManager {
+    func startApp(at minute: Double) -> SessionManager {
         self.minute = minute
         let manager = CIOSessionManager(dateProvider: self.clock, timeout: 1800, sessionLoader: CIOSessionLoader())
         manager.setup()
@@ -271,15 +324,13 @@ class SessionTimeoutTests: XCTestCase {
     }
 
     /// Creates session managers the way `DependencyContainer` does for the `ConstructorIO` objects of an app.
-    private func sessionManagersOfOneApp() -> () -> SessionManager {
+    func sessionManagersOfOneApp() -> () -> SessionManager {
         let store = CIOSessionManager.Store(loader: CIOSessionLoader(), date: self.clock.provideDate())
         return { CIOSessionManager(dateProvider: self.clock, timeout: 1800, store: store) }
     }
 
-    private let networkClient = RecordingNetworkClient()
-
     /// Every request sent so far, as its kind and its session number.
-    private var sentEvents: [String] {
+    var sentEvents: [String] {
         return self.networkClient.requests.map { request in
             let components = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!
             let session = components.queryItems!.first { $0.name == "s" }!.value!
@@ -287,7 +338,7 @@ class SessionTimeoutTests: XCTestCase {
         }
     }
 
-    private func makeConstructorIO(sessionManager: @escaping () -> SessionManager) -> ConstructorIO {
+    func makeConstructorIO(sessionManager: @escaping () -> SessionManager) -> ConstructorIO {
         let container = DependencyContainer.sharedInstance
         let original = (container.sessionManager, container.networkClient)
         defer { (container.sessionManager, container.networkClient) = original }
