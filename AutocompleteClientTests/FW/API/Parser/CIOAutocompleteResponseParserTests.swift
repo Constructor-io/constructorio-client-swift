@@ -157,6 +157,21 @@ class CIOAutocompleteResponseParserTests: XCTestCase {
         }
     }
 
+    func testParsingMultipleGroupsJSONString_HasCorrectItemCountWithNilMaxGroups() {
+        let data = TestResource.load(name: TestResource.Response.multipleGroupsJSONFilename)
+        do {
+            responseParser.maxGroups = nil
+            let response = try responseParser.parse(autocompleteResponseData: data)
+            if let results = response.sections[Constants.Response.singleSectionResultField] {
+                XCTAssertEqual(results.count, 1, "Number of parsed items with multiple groups should not include the number of groups")
+            } else {
+                XCTFail("Results incorrectly parsed, no results array for key \(Constants.Response.singleSectionResultField) when server returns a single section")
+            }
+        } catch {
+            XCTFail("Parser should never throw an exception when a valid JSON string is passed.")
+        }
+    }
+
     func testParsingMultipleSectionJSONString_HasCorrectTotalNumResultsPerSection() {
         let data = TestResource.load(name: TestResource.Response.multipleSectionsJSONFilename)
         do {
