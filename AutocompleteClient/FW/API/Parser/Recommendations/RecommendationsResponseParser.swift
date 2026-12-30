@@ -28,15 +28,18 @@ class RecommendationsResponseParser: AbstractRecommendationsResponseParser {
                 throw CIOError(errorType: .invalidResponse)
             }
 
-            // swiftlint:disable force_cast
+            guard let podObj = response["pod"] as? JSONObject,
+                  let pod = CIORecommendationsPod(json: podObj) else {
+                throw CIOError(errorType: .invalidResponse)
+            }
+
             return CIORecommendationsResponse(
-                pod: CIORecommendationsPod(json: response["pod"] as! JSONObject)!,
+                pod: pod,
                 results: results,
                 totalNumResults: totalNumResults,
                 resultID: resultID,
                 request: request
             )
-            // swiftlint:enable force_cast
         } catch {
             throw CIOError(errorType: .invalidResponse)
         }

@@ -48,6 +48,19 @@ class RecommendationsResponseParserTests: XCTestCase {
         }
     }
 
+    func testRecommendationsParser_ParsingJSONString_WithPodWithoutDisplayName_ThrowsAnException() {
+        let failWithMessage = "Passing valid JSON with an incomplete pod should throw a CIOError.InvalidResponse"
+        let validJSONData = Data("{ \"response\": { \"results\": [], \"pod\": { \"id\": \"item_page_1\" } }, \"request\": {} }".utf8)
+        do {
+            _ = try self.parser.parse(recommendationsResponseData: validJSONData)
+            XCTFail(failWithMessage)
+        } catch let error as CIOError {
+            XCTAssertEqual(error.errorType, .invalidResponse)
+        } catch {
+            XCTFail(failWithMessage)
+        }
+    }
+
     func testRecommendationsParser_ParsingJSONString_HasCorrectResultCount() {
         let data = TestResource.load(name: TestResource.Response.recommendationsJSONFilename)
         do {
