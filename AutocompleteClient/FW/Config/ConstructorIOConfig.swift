@@ -58,7 +58,7 @@ public struct ConstructorIOConfig {
     public var baseMediaURL: String?
 
     /**
-     Enables debug mode, in which every tracking event the client sends is logged through `ConstructorIO.logger` and delivered to the listeners added with `addDebugEventListener(_:)`, together with its request and the outcome of that request. Intended for development and QA builds only, do not enable it in production.
+     Enables debug mode, in which every tracking event the client sends is logged through `ConstructorIO.logger` and delivered to the listeners added with `addDebugEventListener(_:)`, together with its request and the outcome of that request. It also shows a floating button above the app that opens a debug screen. Intended for development and QA builds only, do not enable it in production.
 
      The default logger only prints in debug builds of the SDK. Set `ConstructorIO.logger` to your own `CIOLogger` to see the events in other builds.
 
