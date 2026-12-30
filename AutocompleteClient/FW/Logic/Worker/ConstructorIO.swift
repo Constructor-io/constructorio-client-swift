@@ -25,7 +25,13 @@ public typealias QuizResultsQueryCompletionHandler = (QuizResultsTaskResponse) -
  */
 public class ConstructorIO: CIOSessionManagerDelegate {
 
-    public var config: ConstructorIOConfig
+    public var config: ConstructorIOConfig {
+        didSet {
+            if self.config.debugMode != oldValue.debugMode {
+                CIODebugOverlay.shared.setDebugMode(self.config.debugMode, for: ObjectIdentifier(self))
+            }
+        }
+    }
 
     public static var logger: CIOLogger = CIOPrintLogger()
 
@@ -85,8 +91,21 @@ public class ConstructorIO: CIOSessionManagerDelegate {
         self.sessionManager = DependencyContainer.sharedInstance.sessionManager()
         self.networkClient = DependencyContainer.sharedInstance.networkClient()
 
+        // Before the session manager is set up, as that can already send an event
+        self.debugRecorder.addListener(CIODebugEventFeed.shared)
+
         self.sessionManager.delegate = self
         self.sessionManager.setup()
+
+        if config.debugMode {
+            CIODebugOverlay.shared.setDebugMode(true, for: ObjectIdentifier(self))
+        }
+    }
+
+    deinit {
+        if self.config.debugMode {
+            CIODebugOverlay.shared.setDebugMode(false, for: ObjectIdentifier(self))
+        }
     }
 
     /**
