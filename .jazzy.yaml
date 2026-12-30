@@ -1,7 +1,6 @@
-# These came from ConstructorAutocomplete.podspec before the move to SPM.
 # Pass the version on each release: jazzy --module-version <version>
 module: ConstructorAutocomplete
-author: Zubin Tiku, Christopher Gee, and Jimmy Li
+author: Constructor.io
 author_url: https://www.constructor.io
 skip_undocumented: true
 
