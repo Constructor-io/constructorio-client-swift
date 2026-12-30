@@ -102,12 +102,13 @@ class CIOSessionManager: SessionManager {
         if isNew {
             self.delegate?.sessionDidChange(from: previous.id, to: session.id)
         }
-        // That code may have set another number
+        // Not session.id, because the app may have set another number during the save or the report
         return self.session.id
     }
 
     /**
-     Saves the session on the main thread. On another thread, `UserDefaults` waits for the app's observers on the main thread, which may itself be waiting for the SDK.
+     Saves the current session on the main thread. On another thread, `UserDefaults` waits for the app's observers on the main thread, which may itself be waiting for the SDK.
+     A save that has to wait writes the session that is current by then, so it can't bring an old number back.
      */
     private func saveSession() {
         if Thread.isMainThread {

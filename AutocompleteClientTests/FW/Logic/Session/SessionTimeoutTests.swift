@@ -65,7 +65,8 @@ class SessionTimeoutTests: XCTestCase {
         manager.setSessionID(id: 100)
 
         XCTAssertEqual(self.session(of: manager, at: 49), 100, "The app set the number 29 minutes ago.")
-        XCTAssertEqual(self.startedSessions, [100])
+        XCTAssertEqual(self.session(of: manager, at: 79), 101, "The session was last used 30 minutes ago.")
+        XCTAssertEqual(self.startedSessions, [100, 101])
     }
 
     func testSession_SetByTheApp_WhileANewOneIsReported_IsUsedAtOnce() {
