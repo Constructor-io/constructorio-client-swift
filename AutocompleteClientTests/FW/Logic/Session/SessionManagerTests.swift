@@ -33,7 +33,7 @@ class SessionManagerTests: XCTestCase {
         let initialSession = manager.getSessionWithIncrement()
 
         dateProvider.provideDateClosure = {
-            return Date(timeIntervalSince1970: manager.session.createdAt).addingTimeInterval(initialTimeout)
+            return initialDate.addingTimeInterval(initialTimeout)
         }
 
         let nextSession = manager.getSessionWithIncrement()

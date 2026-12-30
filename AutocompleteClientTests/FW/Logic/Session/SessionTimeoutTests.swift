@@ -1,0 +1,307 @@
+//
+//  SessionTimeoutTests.swift
+//  Constructor.io
+//
+//  Copyright (c) Constructor.io Corporation. All rights reserved.
+//  http://constructor.io/
+//
+
+@testable import ConstructorAutocomplete
+import XCTest
+
+class SessionTimeoutTests: XCTestCase {
+
+    /// Minutes since the start of the test. The tests move this clock by hand.
+    private var minute: Double = 0
+    private lazy var clock = ClosureDateProvider { [unowned self] in
+        return Date(timeIntervalSince1970: 1_800_000_000 + self.minute * 60)
+    }
+
+    /// The numbers reported as new sessions. The SDK sends a `session_start` event for each of them.
+    private var startedSessions: [Int] = []
+    private lazy var delegate = ClosureSessionManagerDelegate { [unowned self] _, to in
+        self.startedSessions.append(to)
+    }
+
+    override func setUp() {
+        super.setUp()
+        CIOSessionLoader().clearSession()
+    }
+
+    override func tearDown() {
+        CIOSessionLoader().clearSession()
+        super.tearDown()
+    }
+
+    func testSession_Stays_WhileItIsInUse() {
+        let manager = CIOSessionManager(dateProvider: self.clock, timeout: 1800, sessionLoader: NoSessionLoader())
+        manager.delegate = self.delegate
+
+        for minute in stride(from: 0.0, through: 120, by: 10) {
+            XCTAssertEqual(self.session(of: manager, at: minute), 1, "A call every 10 minutes should keep the session.")
+        }
+        XCTAssertEqual(self.startedSessions, [], "Using a session should not report a new one.")
+    }
+
+    func testSession_Increments_ThirtyMinutesAfterItsLastUse() {
+        let manager = CIOSessionManager(dateProvider: self.clock, timeout: 1800, sessionLoader: NoSessionLoader())
+        manager.delegate = self.delegate
+
+        XCTAssertEqual(self.session(of: manager, at: 0), 1)
+        XCTAssertEqual(self.session(of: manager, at: 29), 1)
+        XCTAssertEqual(self.session(of: manager, at: 58), 1, "The session is 58 minutes old, but was used 29 minutes ago.")
+        XCTAssertEqual(self.session(of: manager, at: 88), 2, "The session was last used 30 minutes ago.")
+        XCTAssertEqual(self.startedSessions, [2])
+    }
+
+    func testSession_SetByTheApp_StaysForThirtyMinutes() {
+        let manager = CIOSessionManager(dateProvider: self.clock, timeout: 1800, sessionLoader: NoSessionLoader())
+        manager.delegate = self.delegate
+
+        XCTAssertEqual(self.session(of: manager, at: 0), 1)
+        self.minute = 20
+        manager.setSessionID(id: 100)
+
+        XCTAssertEqual(self.session(of: manager, at: 49), 100, "The app set the number 29 minutes ago.")
+        XCTAssertEqual(self.startedSessions, [100])
+    }
+
+    func testSession_ReturningToTheApp_RestartsTheTimeout() {
+        let manager = CIOSessionManager(dateProvider: self.clock, timeout: 1800, sessionLoader: NoSessionLoader())
+
+        XCTAssertEqual(self.session(of: manager, at: 0), 1)
+        self.minute = 25
+        NotificationCenter.default.post(name: UIApplication.willEnterForegroundNotification, object: nil)
+
+        XCTAssertEqual(self.session(of: manager, at: 50), 1, "The user came back to the app 25 minutes ago.")
+    }
+
+    func testSession_StartingTheApp_RestartsTheTimeout() {
+        XCTAssertEqual(self.session(of: self.startApp(at: 0), at: 0), 1)
+        let manager = self.startApp(at: 25)
+
+        XCTAssertEqual(self.session(of: manager, at: 50), 1, "The app was started 25 minutes ago.")
+    }
+
+    func testSession_LastUse_SurvivesAppRestart() {
+        XCTAssertEqual(self.session(of: self.startApp(at: 0), at: 20), 1)
+        XCTAssertEqual(self.session(of: self.startApp(at: 45), at: 45), 1, "The session was last used 25 minutes ago.")
+        XCTAssertEqual(self.session(of: self.startApp(at: 70), at: 70), 1, "The session was last used 25 minutes ago.")
+        XCTAssertEqual(self.session(of: self.startApp(at: 100), at: 100), 2, "The session was last used 30 minutes ago.")
+    }
+
+    func testSession_SavedByAnOlderVersion_TimesOutThirtyMinutesAfterItsStart() {
+        // What version 4.10.0 saved for session 41, started at minute 0. It has no time of the last use.
+        let saved = Data(base64Encoded: "YnBsaXN0MDDUAQIDBAUGBwpYJHZlcnNpb25ZJGFyY2hpdmVyVCR0b3BYJG9iamVjdHMSAAGGoF8QD05TS2V5ZWRBcmNoaXZlctEICVRyb290gAGjCwwTVSRudWxs0w0ODxARElYkY2xhc3NfECBjb25zdHJ1Y3Rvci5pby9zZXNzaW9uL2NyZWF0ZWRBdF8QGWNvbnN0cnVjdG9yLmlvL3Nlc3Npb24vaWSAAiNB2tJ0gAAAABAp0hQVFhdaJGNsYXNzbmFtZVgkY2xhc3Nlc18QH0NvbnN0cnVjdG9yQXV0b2NvbXBsZXRlLlNlc3Npb26iGBlfEB9Db25zdHJ1Y3RvckF1dG9jb21wbGV0ZS5TZXNzaW9uWE5TT2JqZWN0AAgAEQAaACQAKQAyADcASQBMAFEAUwBXAF0AZABrAI4AqgCsALUAtwC8AMcA0ADyAPUBFwAAAAAAAAIBAAAAAAAAABoAAAAAAAAAAAAAAAAAAAEg")
+
+        for (minute, expected) in [(29.0, 41), (30.0, 42)] {
+            UserDefaults.standard.set(saved, forKey: "constructor.io/session")
+            XCTAssertEqual(self.session(of: self.startApp(at: minute), at: minute), expected, "App update at minute \(minute)")
+        }
+    }
+
+    func testConstructorIO_SendsSessionStart_OnlyAfterABreak() {
+        let constructorIO = self.makeConstructorIO(sessionManager: {
+            CIOSessionManager(dateProvider: self.clock, timeout: 1800, sessionLoader: NoSessionLoader())
+        })
+
+        for minute in [0.0, 20, 40, 60, 90] {
+            self.minute = minute
+            constructorIO.trackInputFocus(searchTerm: "")
+        }
+
+        XCTAssertEqual(self.sentEvents, ["event 1", "event 1", "event 1", "event 1", "session_start 2", "event 2"])
+    }
+
+    // MARK: Saving
+
+    func testSession_AppThatCallsTheSDKOnEveryDefaultsChange_DoesNotLoop() {
+        let manager = self.startApp(at: 0)
+        self.minute = 10
+        var calls = 0
+        let observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: nil) { _ in
+            calls += 1
+            if calls < 20 {
+                _ = manager.getSessionWithIncrement()
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        _ = manager.getSessionWithIncrement()
+
+        XCTAssertGreaterThan(calls, 0, "Saving the session should notify the app, or this test proves nothing.")
+        XCTAssertLessThan(calls, 20, "The call of the app should not save the session and notify the app again.")
+    }
+
+    func testSession_SavedLastUse_IsAtMostAMinuteOld() {
+        let manager = self.startApp(at: 0)
+        // A call every 10 seconds until 21:50. The last full minute before that is 21:00.
+        for call in 0...131 {
+            XCTAssertEqual(self.session(of: manager, at: Double(call) / 6), 1)
+        }
+
+        // 28:50 after the last call, so 29:50 at most after the time that was saved
+        let restart = 131.0 / 6 + 28.0 + 5.0 / 6
+        XCTAssertEqual(self.session(of: self.startApp(at: restart), at: restart), 1)
+    }
+
+    func testSession_LastUse_IsSaved_AfterTheClockIsSetBack() {
+        let manager = self.startApp(at: 600)
+        XCTAssertEqual(self.session(of: manager, at: 0), 1, "The user set the clock back by ten hours.")
+
+        XCTAssertEqual(self.session(of: self.startApp(at: 30), at: 30), 2, "The session was last used 30 minutes ago.")
+    }
+
+    // MARK: Several ConstructorIO objects in one app
+
+    func testSession_SetOnOneObject_IsUsedByTheOthers() {
+        let first = DependencyContainer.sharedInstance.sessionManager()
+        let second = DependencyContainer.sharedInstance.sessionManager()
+        let original = first.getSessionWithoutIncrement()
+        defer { first.setSessionID(id: original) }
+
+        first.setSessionID(id: 100)
+
+        XCTAssertEqual(second.getSessionWithIncrement(), 100)
+    }
+
+    func testConstructorIO_TwoObjectsInOneApp_ShareTheSession() {
+        let sessionManager = self.sessionManagersOfOneApp()
+        let app = self.makeConstructorIO(sessionManager: sessionManager)
+        let searchScreen = self.makeConstructorIO(sessionManager: sessionManager)
+
+        for (minute, constructorIO) in [(0.0, app), (20, app), (40, searchScreen), (60, searchScreen), (80, app)] {
+            self.minute = minute
+            constructorIO.trackInputFocus(searchTerm: "")
+        }
+        XCTAssertEqual(self.sentEvents, Array(repeating: "event 1", count: 5), "The user was active the whole time.")
+
+        self.minute = 110
+        app.trackInputFocus(searchTerm: "")
+        searchScreen.trackInputFocus(searchTerm: "")
+        XCTAssertEqual(self.sentEvents.dropFirst(5), ["session_start 2", "event 2", "event 2"], "One break should start one session.")
+
+        self.minute = 140
+        NotificationCenter.default.post(name: UIApplication.willEnterForegroundNotification, object: nil)
+        XCTAssertEqual(self.sentEvents.dropFirst(8), ["session_start 3"], "Both objects notice the return to the app, one should report it.")
+    }
+
+    // MARK: Calls from several threads
+
+    func testSession_IncrementsOnce_IfThreadsCallAtTheSameTimeAfterABreak() {
+        let manager = CIOSessionManager(dateProvider: self.clock, timeout: 1800, sessionLoader: NoSessionLoader())
+        let reported = NSCountedSet()
+        let lock = NSLock()
+        let delegate = ClosureSessionManagerDelegate { _, to in
+            lock.lock()
+            reported.add(to)
+            lock.unlock()
+        }
+        manager.delegate = delegate
+
+        for round in 1...500 {
+            self.minute += 31
+            self.runOnThreads(4) {
+                _ = manager.getSessionWithIncrement()
+            }
+
+            XCTAssertEqual(manager.getSessionWithoutIncrement(), round + 1, "One break should raise the number once.")
+            XCTAssertEqual(reported.count(for: round + 1), 1, "One break should be reported once.")
+        }
+    }
+
+    func testSession_IsNotLocked_WhileItIsSavedAndReported() {
+        // Both can run code of the app, and that code can wait for another thread that uses the SDK.
+        let manager = self.startApp(at: 0)
+        var answers: [DispatchTimeoutResult] = []
+        let useTheSDKOnAnotherThread = {
+            guard Thread.isMainThread else { return }
+            let done = DispatchSemaphore(value: 0)
+            Thread.detachNewThread {
+                _ = manager.getSessionWithIncrement()
+                done.signal()
+            }
+            answers.append(done.wait(timeout: .now() + 2))
+        }
+        let observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: nil) { _ in
+            useTheSDKOnAnotherThread()
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        let delegate = ClosureSessionManagerDelegate { _, _ in useTheSDKOnAnotherThread() }
+        manager.delegate = delegate
+
+        XCTAssertEqual(self.session(of: manager, at: 31), 2)
+
+        XCTAssertGreaterThanOrEqual(answers.count, 2, "Saving and reporting should both run code of the app, or this test proves nothing.")
+        XCTAssertFalse(answers.contains(.timedOut), "The other thread should not have to wait for the save or for the report.")
+    }
+
+    // MARK: Helpers
+
+    private func session(of manager: SessionManager, at minute: Double) -> Int {
+        self.minute = minute
+        return manager.getSessionWithIncrement()
+    }
+
+    /// Runs the block on several threads at once and waits for all of them.
+    private func runOnThreads(_ count: Int, _ block: @escaping () -> Void) {
+        let start = DispatchGroup()
+        let end = DispatchGroup()
+        for _ in 0..<count {
+            start.enter()
+            end.enter()
+        }
+        for _ in 0..<count {
+            Thread.detachNewThread {
+                start.leave()
+                start.wait()
+                block()
+                end.leave()
+            }
+        }
+        end.wait()
+    }
+
+    /// Does what the SDK does when an app starts: it loads the saved session.
+    private func startApp(at minute: Double) -> SessionManager {
+        self.minute = minute
+        let manager = CIOSessionManager(dateProvider: self.clock, timeout: 1800, sessionLoader: CIOSessionLoader())
+        manager.setup()
+        return manager
+    }
+
+    /// Creates session managers the way `DependencyContainer` does for the `ConstructorIO` objects of an app.
+    private func sessionManagersOfOneApp() -> () -> SessionManager {
+        let store = CIOSessionManager.Store(loader: CIOSessionLoader(), date: self.clock.provideDate())
+        return { CIOSessionManager(dateProvider: self.clock, timeout: 1800, store: store) }
+    }
+
+    private let networkClient = RecordingNetworkClient()
+
+    /// Every request sent so far, as its kind and its session number.
+    private var sentEvents: [String] {
+        return self.networkClient.requests.map { request in
+            let components = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!
+            let session = components.queryItems!.first { $0.name == "s" }!.value!
+            return (request.url!.absoluteString.contains("session_start") ? "session_start " : "event ") + session
+        }
+    }
+
+    private func makeConstructorIO(sessionManager: @escaping () -> SessionManager) -> ConstructorIO {
+        let container = DependencyContainer.sharedInstance
+        let original = (container.sessionManager, container.networkClient)
+        defer { (container.sessionManager, container.networkClient) = original }
+
+        container.sessionManager = sessionManager
+        container.networkClient = { self.networkClient }
+        return ConstructorIO(config: TestConstants.testConfig)
+    }
+}
+
+private class RecordingNetworkClient: NetworkClient {
+    private(set) var requests: [URLRequest] = []
+
+    func execute(_ request: URLRequest, completionHandler: @escaping (_ response: NetworkResponse) -> Void) {
+        self.requests.append(request)
+    }
+}

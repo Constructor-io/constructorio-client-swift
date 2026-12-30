@@ -51,7 +51,7 @@ class DependencyContainer {
     }
 
     var sessionManager: () -> SessionManager = {
-        return CIOSessionManager(dateProvider: CurrentTimeDateProvider(), timeout: Constants.Query.sessionIncrementTimeoutInSeconds)
+        return CIOSessionManager(dateProvider: CurrentTimeDateProvider(), timeout: Constants.Query.sessionIncrementTimeoutInSeconds, store: .app)
     }
 
     var clientIDGenerator: () -> IDGenerator = {

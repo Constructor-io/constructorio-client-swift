@@ -11,64 +11,98 @@ import UIKit
 
 class CIOSessionManager: SessionManager {
 
-    weak var delegate: CIOSessionManagerDelegate?
+    /**
+     Holds the session. All `ConstructorIO` objects of an app share one store, so they send the same session number.
+     */
+    class Store {
+        static let app = Store(loader: CIOSessionLoader(), date: Date())
 
-    private(set) var session: Session {
-        didSet {
-            self.sessionLoader.saveSession(self.session)
-            self.delegate?.sessionDidChange(from: oldValue.id, to: self.session.id)
+        fileprivate let loader: SessionLoader
+        fileprivate let lock = NSLock()
+        fileprivate var session: Session
+        fileprivate var savedAt: TimeInterval = 0
+
+        init(loader: SessionLoader, date: Date) {
+            self.loader = loader
+            self.session = loader.loadSession() ?? Session(id: 1, createdAt: date.timeIntervalSince1970)
         }
     }
+
+    weak var delegate: CIOSessionManagerDelegate?
+
     let timeout: TimeInterval
     let dateProvider: DateProvider
-    let sessionLoader: SessionLoader
+    private let store: Store
 
-    init(dateProvider: DateProvider, timeout: TimeInterval, sessionLoader: SessionLoader = CIOSessionLoader()) {
+    var session: Session {
+        self.store.lock.lock()
+        defer { self.store.lock.unlock() }
+        return self.store.session
+    }
+
+    init(dateProvider: DateProvider, timeout: TimeInterval, store: Store) {
         self.dateProvider = dateProvider
         self.timeout = timeout
-
-        self.sessionLoader = sessionLoader
-        self.session = self.sessionLoader.loadSession() ?? Session(id: 1, createdAt: dateProvider.provideDate().timeIntervalSince1970)
+        self.store = store
 
         NotificationCenter.default.addObserver(self, selector: #selector(applicationDidEnterForeground(_:)), name: UIApplication.willEnterForegroundNotification, object: nil)
     }
 
+    convenience init(dateProvider: DateProvider, timeout: TimeInterval, sessionLoader: SessionLoader = CIOSessionLoader()) {
+        self.init(dateProvider: dateProvider, timeout: timeout, store: Store(loader: sessionLoader, date: dateProvider.provideDate()))
+    }
+
     func setup() {
-        self.reloadSession()
-        self.sessionLoader.saveSession(self.session)
+        self.useSession()
     }
 
     @objc
     func applicationDidEnterForeground(_ notification: Notification) {
-        self.reloadSession()
+        self.useSession()
     }
 
     func getSessionWithIncrement() -> Int {
-        self.reloadSession()
-        return self.session.id
+        return self.useSession()
     }
 
     func getSessionWithoutIncrement() -> Int {
         return self.session.id
     }
 
-    func reloadSession() {
-        if self.shouldIncrementSession() {
-            self.incrementSession()
-        }
-    }
-
-    func shouldIncrementSession() -> Bool {
-        let diff = (self.dateProvider.provideDate().timeIntervalSince1970 - self.session.createdAt)
-        return diff >= self.timeout
-    }
-
-    func incrementSession() {
-        self.session = Session(id: self.session.id + 1, createdAt: self.dateProvider.provideDate().timeIntervalSince1970)
-    }
-
     func setSessionID(id: Int) {
-        self.session = Session(id: id, createdAt: self.dateProvider.provideDate().timeIntervalSince1970)
+        self.useSession(newID: id)
+    }
+
+    /**
+     Restarts the timeout. Starts a new session if the last use was too long ago, or if there is a `newID`.
+
+     - Returns: The number of the session
+     */
+    @discardableResult
+    private func useSession(newID: Int? = nil) -> Int {
+        self.store.lock.lock()
+        let now = self.dateProvider.provideDate().timeIntervalSince1970
+        let previous = self.store.session
+        let isNew = newID != nil || now - previous.lastAccessedAt >= self.timeout
+        let session = isNew
+            ? Session(id: newID ?? previous.id + 1, createdAt: now)
+            : Session(id: previous.id, createdAt: previous.createdAt, lastAccessedAt: now)
+        // Every save sends UserDefaults.didChangeNotification. An app that answers it with an SDK call would loop if every use was saved.
+        let shouldSave = isNew || abs(now - self.store.savedAt) >= Constants.Query.sessionSaveIntervalInSeconds
+        self.store.session = session
+        if shouldSave {
+            self.store.savedAt = now
+        }
+        self.store.lock.unlock()
+
+        // Both can run code of the app that waits for another SDK call, so the store must not be locked anymore
+        if shouldSave {
+            self.store.loader.saveSession(session)
+        }
+        if isNew {
+            self.delegate?.sessionDidChange(from: previous.id, to: session.id)
+        }
+        return session.id
     }
 
     deinit {

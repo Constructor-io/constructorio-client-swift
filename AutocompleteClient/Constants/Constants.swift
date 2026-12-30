@@ -73,6 +73,7 @@ struct Constants {
         static let defaultSegments = ["cio-ios", "cio-app"]
         static let httpMethod = "GET"
         static let sessionIncrementTimeoutInSeconds: TimeInterval = 1800 // 30 mins
+        static let sessionSaveIntervalInSeconds: TimeInterval = 60 // 1 min
         static let section = "section"
     }
 
@@ -371,6 +372,7 @@ struct Constants {
         static let key = "constructor.io/session"
         static let id = "constructor.io/session/id"
         static let createdAt = "constructor.io/session/createdAt"
+        static let lastAccessedAt = "constructor.io/session/lastAccessedAt"
         static let clientId = "constructor.io/session/clientId"
     }
 
