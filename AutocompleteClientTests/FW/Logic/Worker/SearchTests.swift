@@ -8,6 +8,7 @@
 
 @testable import ConstructorAutocomplete
 import OHHTTPStubs
+import OHHTTPStubsSwift
 import XCTest
 
 class ConstructorIOSearchTests: XCTestCase {
@@ -20,7 +21,7 @@ class ConstructorIOSearchTests: XCTestCase {
     }
 
     override func tearDown() {
-        OHHTTPStubs.removeAllStubs()
+        HTTPStubs.removeAllStubs()
         super.tearDown()
     }
 

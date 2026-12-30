@@ -10,12 +10,12 @@ import UIKit
 
 struct Constants {
 
-    static var getConstructorSDKVersion: () -> String = {
-        let SDKBundle = Bundle(for: RequestBuilder.self)
-        let sdkVersion = (SDKBundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? ""
-        
-        return sdkVersion
-    }
+    // The SDK's own version, sent in the `c` request parameter as `cioios-<sdkVersion>::<appVersion>`.
+    //
+    // Bump it in every release together with `AutocompleteClient/Info.plist` (`CFBundleShortVersionString`).
+    static let sdkVersion = "4.11.0"
+
+    static var getConstructorSDKVersion: () -> String = { Constants.sdkVersion }
     
     static var getCustomerAppVersion: () -> String = {
         let customerAppVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -364,7 +364,7 @@ struct Constants {
         private static let prefix = "[ConstructorIO]:"
         private static let format: (_ message: String) -> String = { message in return "\(Logging.prefix) \(message)" }
         static let performURLRequest: (_ request: URLRequest) -> String = { request in return Logging.format("Performing URL Request \(request)") }
-        static let recieveURLResponse: (_ response: HTTPURLResponse) -> String = { response in return Logging.format("Recieved URL Response \(response.statusCode)") }
+        static let receiveURLResponse: (_ response: HTTPURLResponse) -> String = { response in return Logging.format("Received URL Response \(response.statusCode)") }
     }
 
     struct Session {
