@@ -142,12 +142,12 @@ class CIOSessionManager: SessionManager {
         store.session = session
         store.lock.unlock()
 
-        // Both can run code of the app that waits for another SDK call, so the store must not be locked anymore
-        store.saveSession()
+        // Both can run code of the app that waits for another SDK call, so the store must not be locked anymore. The save comes second, because the app can replace its ConstructorIO object or set another API key there, and session_start would be lost or wrong.
         if isNew {
             self.delegate?.sessionDidChange(from: previous.id, to: session.id)
         }
-        // Not session.id, because the app may have set another number during the save or the report. Not self.session.id, because it may also have switched the API key, and the request still has the first one.
+        store.saveSession()
+        // Not session.id, because the app may have set another number during the report or the save. Not self.session.id, because it may also have switched the API key, and the request still has the first one.
         return store.currentSession.id
     }
 

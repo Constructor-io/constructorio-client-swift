@@ -226,6 +226,20 @@ class SessionManagerTests: XCTestCase {
         XCTAssertEqual(loader.savedSessions.map { $0.id }, [1, 2])
     }
 
+    func testSession_New_IsReported_IfTheAppReplacesItsObjectDuringTheSave() {
+        let loader = RecordingSessionLoader()
+        let manager = CIOSessionManager(dateProvider: CurrentTimeDateProvider(), timeout: 1800, sessionLoader: loader)
+        var reported: [Int] = []
+        var delegate: ClosureSessionManagerDelegate? = ClosureSessionManagerDelegate { _, to in reported.append(to) }
+        manager.delegate = delegate
+        // Like an app that creates a new ConstructorIO object whenever UserDefaults changes
+        loader.onSave = { delegate = nil }
+
+        manager.setSessionID(id: 200)
+
+        XCTAssertEqual(reported, [200], "After the save, nobody is left to send session_start.")
+    }
+
     func testSession_SwitchedDuringACall_FinishesTheCallWithTheFirstAPIKey() {
         let clock = ClosureDateProvider { Date() }
         let loader = RecordingSessionLoader()
