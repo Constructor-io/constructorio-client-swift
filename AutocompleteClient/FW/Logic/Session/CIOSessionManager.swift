@@ -12,20 +12,23 @@ import UIKit
 class CIOSessionManager: SessionManager {
 
     /**
-     Holds the session of an API key. All `ConstructorIO` objects with this key share one store, so they send the same session number and one `session_start` event per session.
+     Holds the session of an API key and saves it. All `ConstructorIO` objects with this key share one store, so they send the same session number and one `session_start` event per session.
      */
     class Store {
         private static let storesLock = NSLock()
         private static var stores: [String: Store] = [:]
 
-        fileprivate let loader: SessionLoader
+        private let loader: SessionLoader
         fileprivate let lock = NSLock()
         fileprivate var session: Session
-        fileprivate var savedAt: TimeInterval = 0
+        /// The session as it was saved last. Only the main thread uses it.
+        private var savedSession: Session?
 
         init(loader: SessionLoader, date: Date) {
             self.loader = loader
             self.session = loader.loadSession() ?? Session(id: 1, createdAt: date.timeIntervalSince1970)
+
+            NotificationCenter.default.addObserver(self, selector: #selector(applicationDidEnterBackground(_:)), name: UIApplication.didEnterBackgroundNotification, object: nil)
         }
 
         static func shared(for apiKey: String, date: Date = Date()) -> Store {
@@ -37,6 +40,33 @@ class CIOSessionManager: SessionManager {
             let store = Store(loader: CIOSessionLoader(apiKey: apiKey), date: date)
             self.stores[apiKey] = store
             return store
+        }
+
+        @objc
+        private func applicationDidEnterBackground(_ notification: Notification) {
+            // iOS can end the app from now on, so nothing should be left for a later save
+            self.saveSession(interval: 0)
+        }
+
+        /**
+         Saves the session, unless it is saved already, or the saved one has the same number and its last use is less than the interval away. Every save sends `UserDefaults.didChangeNotification`, and an app that answers it with an SDK call would loop if every use was saved.
+
+         Only the main thread saves. On another thread, `UserDefaults` waits for the app's observers on the main thread, which may itself be waiting for the SDK. A save that has to wait writes the session that is current by then, so it can't bring an old number back.
+         */
+        fileprivate func saveSession(interval: TimeInterval = Constants.Query.sessionSaveIntervalInSeconds) {
+            guard Thread.isMainThread else {
+                DispatchQueue.main.async { self.saveSession(interval: interval) }
+                return
+            }
+            self.lock.lock()
+            let session = self.session
+            self.lock.unlock()
+            if let saved = self.savedSession, saved === session || (saved.id == session.id && abs(session.lastAccessedAt - saved.lastAccessedAt) < interval) {
+                return
+            }
+            // Set before the save, because the save runs the app's observers, and an SDK call in one of them would save again
+            self.savedSession = session
+            self.loader.saveSession(session)
         }
     }
 
@@ -99,35 +129,16 @@ class CIOSessionManager: SessionManager {
         let session = isNew
             ? Session(id: newID ?? previous.id + 1, createdAt: now)
             : Session(id: previous.id, createdAt: previous.createdAt, lastAccessedAt: now)
-        // Every save sends UserDefaults.didChangeNotification. An app that answers it with an SDK call would loop if every use was saved.
-        let shouldSave = isNew || abs(now - self.store.savedAt) >= Constants.Query.sessionSaveIntervalInSeconds
         self.store.session = session
-        if shouldSave {
-            self.store.savedAt = now
-        }
         self.store.lock.unlock()
 
         // Both can run code of the app that waits for another SDK call, so the store must not be locked anymore
-        if shouldSave {
-            self.saveSession()
-        }
+        self.store.saveSession()
         if isNew {
             self.delegate?.sessionDidChange(from: previous.id, to: session.id)
         }
         // Not session.id, because the app may have set another number during the save or the report
         return self.session.id
-    }
-
-    /**
-     Saves the current session on the main thread. On another thread, `UserDefaults` waits for the app's observers on the main thread, which may itself be waiting for the SDK.
-     A save that has to wait writes the session that is current by then, so it can't bring an old number back.
-     */
-    private func saveSession() {
-        if Thread.isMainThread {
-            self.store.loader.saveSession(self.session)
-        } else {
-            DispatchQueue.main.async { self.saveSession() }
-        }
     }
 
     deinit {

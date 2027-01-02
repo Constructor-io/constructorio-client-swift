@@ -101,6 +101,20 @@ class SessionManagerTests: XCTestCase {
         XCTAssertEqual(other.getSessionWithIncrement(), 1, "Another API key has its own session.")
     }
 
+    func testContainer_SavesTheLastUse_WhenTheAppEntersTheBackground_EvenIfTheObjectIsGone() throws {
+        let apiKey = UUID().uuidString
+        let loader = CIOSessionLoader(apiKey: apiKey)
+        defer { loader.clearSession() }
+
+        DependencyContainer.sharedInstance.sessionManager(apiKey).setup()
+        let firstUse = try XCTUnwrap(loader.loadSession()).lastAccessedAt
+        DependencyContainer.sharedInstance.sessionManager(apiKey).setup()
+        XCTAssertEqual(try XCTUnwrap(loader.loadSession()).lastAccessedAt, firstUse, "The SDK should save at most once a minute, or this test proves nothing.")
+        NotificationCenter.default.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
+
+        XCTAssertGreaterThan(try XCTUnwrap(loader.loadSession()).lastAccessedAt, firstUse, "A screen can have an object of its own, which is gone when the user leaves the app.")
+    }
+
     func testSession_Increments_IfAppEntersForegroundAndTimesOut() {
         let expectation = self.expectation(description: "Invalid session should increment after application comes to foreground.")
 
@@ -151,11 +165,72 @@ class SessionManagerTests: XCTestCase {
         XCTAssertNil(loadedSessionAfterClear, "After calling clear, session should be nil.")
     }
 
+    func testSession_LastUse_IsSaved_WhenTheAppEntersTheBackground() {
+        var now = Date(timeIntervalSince1970: 1_800_000_000)
+        let clock = ClosureDateProvider { now }
+        let loader = RecordingSessionLoader()
+        let store = CIOSessionManager.Store(loader: loader, date: now)
+        let managers = (1...2).map { _ in CIOSessionManager(dateProvider: clock, timeout: 1800, store: store) }
+
+        managers[0].setup()
+        now.addTimeInterval(59)
+        managers[1].setup()
+        XCTAssertEqual(loader.savedSessions.count, 1, "The SDK should save at most once a minute, or this test proves nothing.")
+        withExtendedLifetime(managers) {
+            for _ in 1...2 {
+                now.addTimeInterval(600)
+                NotificationCenter.default.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
+            }
+        }
+
+        XCTAssertEqual(loader.savedSessions.map { $0.lastAccessedAt }, [1_800_000_000, 1_800_000_059], "The second use should be saved once. Entering the background is not a use.")
+    }
+
+    func testSession_WaitingSave_IsDone_ByTheNextCallOnTheMainThread() {
+        let loader = RecordingSessionLoader()
+        let manager = self.managerWithWaitingSaves(1, loader: loader)
+
+        _ = manager.getSessionWithIncrement()
+
+        XCTAssertEqual(loader.savedSessions.map { $0.id }, [1, 2], "iOS can end the app before the main thread gets to the waiting save.")
+    }
+
+    func testSession_WaitingSave_IsDone_WhenTheAppEntersTheBackground() {
+        let loader = RecordingSessionLoader()
+        let manager = self.managerWithWaitingSaves(1, loader: loader)
+
+        withExtendedLifetime(manager) {
+            NotificationCenter.default.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
+        }
+
+        XCTAssertEqual(loader.savedSessions.map { $0.id }, [1, 2], "iOS can end the app before the main thread gets to the waiting save.")
+    }
+
+    func testSession_WaitingSave_IsDone_IfTheObjectIsGone() {
+        let loader = RecordingSessionLoader()
+        _ = self.managerWithWaitingSaves(1, loader: loader)
+
+        self.finishWorkOnMainThread()
+
+        XCTAssertEqual(loader.savedSessions.map { $0.id }, [1, 2], "An app may create an object for a single call.")
+    }
+
+    func testSession_SeveralWaitingSaves_SaveOnce() {
+        let loader = RecordingSessionLoader()
+        let manager = self.managerWithWaitingSaves(3, loader: loader)
+        // Like an app that answers every save with an SDK call, so the next waiting save finds a later use
+        loader.onSave = { [unowned manager] in _ = manager.getSessionWithIncrement() }
+
+        self.finishWorkOnMainThread()
+
+        XCTAssertEqual(loader.savedSessions.map { $0.id }, [1, 2])
+    }
+
     func testStore_IsTheSame_IfThreadsAskForItAtTheSameTime() {
         self.continueAfterFailure = false
         let lock = NSLock()
-        for _ in 1...500 {
-            let apiKey = UUID().uuidString
+        let apiKeys = (1...500).map { _ in UUID().uuidString }
+        for apiKey in apiKeys {
             var stores: [CIOSessionManager.Store] = []
             self.runOnThreads(4) {
                 let store = CIOSessionManager.Store.shared(for: apiKey)
@@ -165,5 +240,33 @@ class SessionManagerTests: XCTestCase {
             }
             XCTAssertTrue(stores.allSatisfy { $0 === stores[0] }, "With two stores, one API key would have two sessions.")
         }
+
+        // The stores stay in memory and save themselves when a test enters the background. Do it now, so nothing is left in the saved data.
+        NotificationCenter.default.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
+        apiKeys.forEach { CIOSessionLoader(apiKey: $0).clearSession() }
+    }
+
+    /// Uses session 1 on the main thread. 30 minutes later, other threads use session 2, and each of them leaves its save to the main thread.
+    private func managerWithWaitingSaves(_ count: Int, loader: RecordingSessionLoader) -> SessionManager {
+        var now = Date()
+        let manager = CIOSessionManager(dateProvider: ClosureDateProvider { now }, timeout: 1800, sessionLoader: loader)
+        manager.setup()
+        now.addTimeInterval(1800)
+        for _ in 1...count {
+            XCTAssertEqual(self.waitForBackgroundUse(of: manager), .success)
+        }
+        XCTAssertEqual(manager.getSessionWithoutIncrement(), 2)
+        XCTAssertEqual(loader.savedSessions.map { $0.id }, [1], "The save of session 2 should still wait, or this test proves nothing.")
+        return manager
+    }
+}
+
+private class RecordingSessionLoader: NoSessionLoader {
+    private(set) var savedSessions: [Session] = []
+    var onSave: () -> Void = {}
+
+    override func saveSession(_ session: Session) {
+        self.savedSessions.append(session)
+        self.onSave()
     }
 }

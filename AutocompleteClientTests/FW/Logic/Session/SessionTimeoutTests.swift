@@ -305,23 +305,6 @@ private extension SessionTimeoutTests {
         return manager.getSessionWithIncrement()
     }
 
-    /// Uses the session on a background thread, while the main thread waits for it.
-    func waitForBackgroundUse(of manager: SessionManager) -> DispatchTimeoutResult {
-        let done = DispatchSemaphore(value: 0)
-        Thread.detachNewThread {
-            _ = manager.getSessionWithIncrement()
-            done.signal()
-        }
-        return done.wait(timeout: .now() + 2)
-    }
-
-    /// Runs everything that waits for the main thread.
-    func finishWorkOnMainThread() {
-        let done = self.expectation(description: "The main thread has nothing left to do")
-        DispatchQueue.main.async { done.fulfill() }
-        self.wait(for: [done], timeout: 2)
-    }
-
     /// Does what the SDK does when an app starts: it loads the saved session.
     func startApp(at minute: Double, apiKey: String? = nil) -> SessionManager {
         self.minute = minute
@@ -372,6 +355,23 @@ extension XCTestCase {
             }
         }
         XCTAssertEqual(end.wait(timeout: .now() + 5), .success, "The threads did not finish.")
+    }
+
+    /// Uses the session on a background thread, while the main thread waits for it.
+    func waitForBackgroundUse(of manager: SessionManager) -> DispatchTimeoutResult {
+        let done = DispatchSemaphore(value: 0)
+        Thread.detachNewThread {
+            _ = manager.getSessionWithIncrement()
+            done.signal()
+        }
+        return done.wait(timeout: .now() + 2)
+    }
+
+    /// Runs everything that waits for the main thread.
+    func finishWorkOnMainThread() {
+        let done = self.expectation(description: "The main thread has nothing left to do")
+        DispatchQueue.main.async { done.fulfill() }
+        self.wait(for: [done], timeout: 2)
     }
 }
 
