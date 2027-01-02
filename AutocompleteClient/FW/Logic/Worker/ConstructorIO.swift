@@ -25,7 +25,14 @@ public typealias QuizResultsQueryCompletionHandler = (QuizResultsTaskResponse) -
  */
 public class ConstructorIO: CIOSessionManagerDelegate {
 
-    public var config: ConstructorIOConfig
+    public var config: ConstructorIOConfig {
+        didSet {
+            // Each API key has its own session. A session manager that the app wrote itself stays as it is.
+            if self.config.apiKey != oldValue.apiKey {
+                (self.sessionManager as? CIOSessionManager)?.switchSession(to: self.config.apiKey)
+            }
+        }
+    }
 
     public static var logger: CIOLogger = CIOPrintLogger()
 
@@ -80,7 +87,7 @@ public class ConstructorIO: CIOSessionManagerDelegate {
         self.config = config
 
         self.clientID = clientIdLoader.loadClientId();
-        self.sessionManager = DependencyContainer.sharedInstance.sessionManager()
+        self.sessionManager = DependencyContainer.sharedInstance.sessionManager(config.apiKey)
         self.networkClient = DependencyContainer.sharedInstance.networkClient()
 
         self.sessionManager.delegate = self
@@ -1162,7 +1169,7 @@ public class ConstructorIO: CIOSessionManagerDelegate {
     }
 
     /**
-     Set a custom sessionID
+     Set a custom sessionID. All `ConstructorIO` instances with the same API key use it.
 
      - Parameters:
         - sessionID: The Session ID
