@@ -204,6 +204,21 @@ class SessionTimeoutTests: XCTestCase {
         XCTAssertEqual(self.sentEvents(apiKey: self.otherAPIKey), ["event 1", "session_start 2", "event 2"])
     }
 
+    func testConstructorIO_GivenAnotherAPIKey_UsesTheSessionOfThatKey() {
+        let constructorIO = self.makeConstructorIO()
+        let sessionManager = constructorIO.sessionManager
+        let other = self.makeConstructorIO(apiKey: self.otherAPIKey)
+        other.sessionID = 200
+
+        self.minute = 31
+        constructorIO.config = ConstructorIOConfig(apiKey: self.otherAPIKey)
+        constructorIO.trackInputFocus(searchTerm: "")
+        other.trackInputFocus(searchTerm: "")
+
+        XCTAssertEqual(self.sentEvents(apiKey: self.otherAPIKey), ["session_start 200", "session_start 201", "event 201", "event 201"])
+        XCTAssertTrue(constructorIO.sessionManager === sessionManager, "The app may have set its own delegate there.")
+    }
+
     func testConstructorIO_TwoObjectsInOneApp_ShareTheSession() {
         let app = self.makeConstructorIO()
         let searchScreen = self.makeConstructorIO()
@@ -237,7 +252,7 @@ class SessionTimeoutTests: XCTestCase {
         }
         manager.delegate = delegate
 
-        for round in 1...500 {
+        for round in 1...5000 {
             self.minute += 31
             self.runOnThreads(4) {
                 _ = manager.getSessionWithIncrement()

@@ -24,6 +24,13 @@ class CIOSessionManager: SessionManager {
         /// The session as it was saved last. Only the main thread uses it.
         private var savedSession: Session?
 
+        /// Reads the session with the lock, because another thread can replace it at the same time.
+        fileprivate var currentSession: Session {
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            return self.session
+        }
+
         init(loader: SessionLoader, date: Date) {
             self.loader = loader
             self.session = loader.loadSession() ?? Session(id: 1, createdAt: date.timeIntervalSince1970)
@@ -58,9 +65,7 @@ class CIOSessionManager: SessionManager {
                 DispatchQueue.main.async { self.saveSession(interval: interval) }
                 return
             }
-            self.lock.lock()
-            let session = self.session
-            self.lock.unlock()
+            let session = self.currentSession
             if let saved = self.savedSession, saved === session || (saved.id == session.id && abs(session.lastAccessedAt - saved.lastAccessedAt) < interval) {
                 return
             }
@@ -74,12 +79,11 @@ class CIOSessionManager: SessionManager {
 
     let timeout: TimeInterval
     let dateProvider: DateProvider
-    private let store: Store
+    /// Another thread can switch it during a call. So a call copies it first and uses only the copy.
+    private var store: Store
 
     var session: Session {
-        self.store.lock.lock()
-        defer { self.store.lock.unlock() }
-        return self.store.session
+        return self.store.currentSession
     }
 
     init(dateProvider: DateProvider, timeout: TimeInterval, store: Store) {
@@ -115,6 +119,11 @@ class CIOSessionManager: SessionManager {
         self.useSession(newID: id)
     }
 
+    /// From now on, the manager uses the session of this API key.
+    func switchSession(to apiKey: String) {
+        self.store = .shared(for: apiKey, date: self.dateProvider.provideDate())
+    }
+
     /**
      Restarts the timeout. Starts a new session if the last use was too long ago, or if there is a `newID`.
 
@@ -122,23 +131,24 @@ class CIOSessionManager: SessionManager {
      */
     @discardableResult
     private func useSession(newID: Int? = nil) -> Int {
-        self.store.lock.lock()
+        let store = self.store
+        store.lock.lock()
         let now = self.dateProvider.provideDate().timeIntervalSince1970
-        let previous = self.store.session
+        let previous = store.session
         let isNew = newID != nil || now - previous.lastAccessedAt >= self.timeout
         let session = isNew
             ? Session(id: newID ?? previous.id + 1, createdAt: now)
             : Session(id: previous.id, createdAt: previous.createdAt, lastAccessedAt: now)
-        self.store.session = session
-        self.store.lock.unlock()
+        store.session = session
+        store.lock.unlock()
 
         // Both can run code of the app that waits for another SDK call, so the store must not be locked anymore
-        self.store.saveSession()
+        store.saveSession()
         if isNew {
             self.delegate?.sessionDidChange(from: previous.id, to: session.id)
         }
-        // Not session.id, because the app may have set another number during the save or the report
-        return self.session.id
+        // Not session.id, because the app may have set another number during the save or the report. Not self.session.id, because it may also have switched the API key, and the request still has the first one.
+        return store.currentSession.id
     }
 
     deinit {

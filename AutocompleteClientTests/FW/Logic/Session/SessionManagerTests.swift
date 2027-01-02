@@ -226,6 +226,22 @@ class SessionManagerTests: XCTestCase {
         XCTAssertEqual(loader.savedSessions.map { $0.id }, [1, 2])
     }
 
+    func testSession_SwitchedDuringACall_FinishesTheCallWithTheFirstAPIKey() {
+        let clock = ClosureDateProvider { Date() }
+        let loader = RecordingSessionLoader()
+        let manager = CIOSessionManager(dateProvider: clock, timeout: 1800, sessionLoader: loader)
+        manager.setSessionID(id: 200)
+        // 31 minutes later, like another thread that gives the object another API key while this call runs
+        clock.provideDateClosure = {
+            clock.provideDateClosure = { Date() }
+            manager.switchSession(to: TestConstants.testApiKey)
+            return Date().addingTimeInterval(1860)
+        }
+
+        XCTAssertEqual(manager.getSessionWithIncrement(), 201, "The request already has the first API key.")
+        XCTAssertEqual(loader.savedSessions.map { $0.id }, [200, 201])
+    }
+
     func testStore_IsTheSame_IfThreadsAskForItAtTheSameTime() {
         self.continueAfterFailure = false
         let lock = NSLock()

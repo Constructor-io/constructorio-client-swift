@@ -25,7 +25,14 @@ public typealias QuizResultsQueryCompletionHandler = (QuizResultsTaskResponse) -
  */
 public class ConstructorIO: CIOSessionManagerDelegate {
 
-    public var config: ConstructorIOConfig
+    public var config: ConstructorIOConfig {
+        didSet {
+            // Each API key has its own session. A session manager that the app wrote itself stays as it is.
+            if self.config.apiKey != oldValue.apiKey {
+                (self.sessionManager as? CIOSessionManager)?.switchSession(to: self.config.apiKey)
+            }
+        }
+    }
 
     public static var logger: CIOLogger = CIOPrintLogger()
 
