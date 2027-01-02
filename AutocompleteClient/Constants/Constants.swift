@@ -370,6 +370,7 @@ struct Constants {
 
     struct Session {
         static let key = "constructor.io/session"
+        static let keyFormat = "constructor.io/session/apiKey/%@"
         static let id = "constructor.io/session/id"
         static let createdAt = "constructor.io/session/createdAt"
         static let lastAccessedAt = "constructor.io/session/lastAccessedAt"

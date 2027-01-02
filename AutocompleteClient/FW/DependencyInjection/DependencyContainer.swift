@@ -50,8 +50,8 @@ class DependencyContainer {
         return QuizResultsResponseParser()
     }
 
-    var sessionManager: () -> SessionManager = {
-        return CIOSessionManager(dateProvider: CurrentTimeDateProvider(), timeout: Constants.Query.sessionIncrementTimeoutInSeconds, store: .app)
+    var sessionManager: (_ apiKey: String) -> SessionManager = { apiKey in
+        return CIOSessionManager(dateProvider: CurrentTimeDateProvider(), timeout: Constants.Query.sessionIncrementTimeoutInSeconds, store: .shared(for: apiKey))
     }
 
     var clientIDGenerator: () -> IDGenerator = {

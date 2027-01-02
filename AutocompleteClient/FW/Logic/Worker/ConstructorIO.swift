@@ -80,7 +80,7 @@ public class ConstructorIO: CIOSessionManagerDelegate {
         self.config = config
 
         self.clientID = clientIdLoader.loadClientId();
-        self.sessionManager = DependencyContainer.sharedInstance.sessionManager()
+        self.sessionManager = DependencyContainer.sharedInstance.sessionManager(config.apiKey)
         self.networkClient = DependencyContainer.sharedInstance.networkClient()
 
         self.sessionManager.delegate = self
@@ -1162,7 +1162,7 @@ public class ConstructorIO: CIOSessionManagerDelegate {
     }
 
     /**
-     Set a custom sessionID. All `ConstructorIO` instances of the app use it.
+     Set a custom sessionID. All `ConstructorIO` instances with the same API key use it.
 
      - Parameters:
         - sessionID: The Session ID

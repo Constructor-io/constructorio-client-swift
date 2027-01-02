@@ -12,10 +12,11 @@ import UIKit
 class CIOSessionManager: SessionManager {
 
     /**
-     Holds the session. All `ConstructorIO` objects of an app share one store, so they send the same session number.
+     Holds the session of an API key. All `ConstructorIO` objects with this key share one store, so they send the same session number and one `session_start` event per session.
      */
     class Store {
-        static let app = Store(loader: CIOSessionLoader(), date: Date())
+        private static let storesLock = NSLock()
+        private static var stores: [String: Store] = [:]
 
         fileprivate let loader: SessionLoader
         fileprivate let lock = NSLock()
@@ -25,6 +26,17 @@ class CIOSessionManager: SessionManager {
         init(loader: SessionLoader, date: Date) {
             self.loader = loader
             self.session = loader.loadSession() ?? Session(id: 1, createdAt: date.timeIntervalSince1970)
+        }
+
+        static func shared(for apiKey: String, date: Date = Date()) -> Store {
+            self.storesLock.lock()
+            defer { self.storesLock.unlock() }
+            if let store = self.stores[apiKey] {
+                return store
+            }
+            let store = Store(loader: CIOSessionLoader(apiKey: apiKey), date: date)
+            self.stores[apiKey] = store
+            return store
         }
     }
 
@@ -48,7 +60,7 @@ class CIOSessionManager: SessionManager {
         NotificationCenter.default.addObserver(self, selector: #selector(applicationDidEnterForeground(_:)), name: UIApplication.willEnterForegroundNotification, object: nil)
     }
 
-    convenience init(dateProvider: DateProvider, timeout: TimeInterval, sessionLoader: SessionLoader = CIOSessionLoader()) {
+    convenience init(dateProvider: DateProvider, timeout: TimeInterval, sessionLoader: SessionLoader) {
         self.init(dateProvider: dateProvider, timeout: timeout, store: Store(loader: sessionLoader, date: dateProvider.provideDate()))
     }
 
